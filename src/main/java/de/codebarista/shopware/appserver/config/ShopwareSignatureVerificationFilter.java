@@ -1,7 +1,8 @@
 package de.codebarista.shopware.appserver.config;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import de.codebarista.shopware.appserver.api.ApiConstants;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntity;
 import de.codebarista.shopware.appserver.service.AppLookupService;
@@ -16,7 +17,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.lang.NonNull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -102,7 +103,7 @@ public class ShopwareSignatureVerificationFilter extends OncePerRequestFilter {
         return uri.matches(".*\\.(js|css|ttf|woff|woff2|eot|svg|jpg|jpeg|png|gif|ico)$");
     }
 
-    private String getShopIdFromBody(byte[] body) throws IOException {
+    private String getShopIdFromBody(byte[] body) {
         try {
             JsonNode node = objectMapper.readTree(body);
             if (!node.isObject()) {
@@ -111,19 +112,19 @@ public class ShopwareSignatureVerificationFilter extends OncePerRequestFilter {
             }
             // The registration confirmation request has the shopId property directly in the root object
             JsonNode rootShopId = node.get("shopId");
-            if (rootShopId != null && rootShopId.isTextual()) {
-                return rootShopId.textValue();
+            if (rootShopId != null && rootShopId.isString()) {
+                return rootShopId.stringValue();
             }
             // All other requests have the shopId in the source object
             JsonNode source = node.get("source");
             if (source != null && source.isObject()) {
                 JsonNode sourceShopId = source.get("shopId");
-                if (sourceShopId != null && sourceShopId.isTextual()) {
-                    return sourceShopId.textValue();
+                if (sourceShopId != null && sourceShopId.isString()) {
+                    return sourceShopId.stringValue();
                 }
             }
             LOGGER.warn("ShopId not found in request body");
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             LOGGER.warn("Malformed JSON body.", e);
         }
         return null;

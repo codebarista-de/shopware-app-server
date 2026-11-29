@@ -1,6 +1,6 @@
 package de.codebarista.shopware.appserver;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntity;
 import de.codebarista.shopware.appserver.service.ShopManagementService;
 import de.codebarista.shopware.appserver.service.SignatureService;
@@ -29,7 +29,7 @@ public class TokenServiceTest {
         when(shopManagementService.getShopByIdOrThrow(any(), any())).thenReturn(shopEntity);
         when(shopManagementService.getShopById(any(), any())).thenReturn(Optional.of(shopEntity));
 
-        TokenServiceImpl tokenService = new TokenServiceImpl(shopManagementService, new SignatureService(new ObjectMapper()));
+        TokenServiceImpl tokenService = new TokenServiceImpl(shopManagementService, new SignatureService(JsonMapper.builder().build()));
 
         String token = tokenService.generateAppToken(electronicInvoicingApp, shopId);
         assertThat(token).isNotNull();

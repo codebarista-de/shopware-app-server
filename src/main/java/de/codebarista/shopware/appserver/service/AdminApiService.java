@@ -14,7 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
@@ -29,18 +29,17 @@ import java.util.List;
  */
 public class AdminApiService implements AdminApi {
     public static final String BEARER_PREFIX = "Bearer ";
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final ShopManagementService shopManagementService;
     private final ShopwareAccessTokenClientService shopwareAccessTokenClientService;
     private final boolean sslOnly;
     private int pageSize = 100;
 
-    public AdminApiService(RestTemplate restTemplate,
+    public AdminApiService(RestClient restClient,
                            ShopManagementService shopManagementService,
                            ShopwareAccessTokenClientService shopwareAccessTokenClientService,
                            AppServerProperties appServerProperties) {
-        this.restTemplate = restTemplate;
-        restTemplate.setInterceptors(List.of(new HttpRequestResponseLoggingInterceptor()));
+        this.restClient = restClient;
         this.shopManagementService = shopManagementService;
         this.shopwareAccessTokenClientService = shopwareAccessTokenClientService;
         sslOnly = appServerProperties.isSslOnly();
@@ -106,10 +105,10 @@ public class AdminApiService implements AdminApi {
 
 
     @Nonnull public <T> T getForObject(URI url, HttpEntity<?> request, Class<T> responseType) {
-        var response = restTemplate.exchange(url, HttpMethod.GET, request, responseType);
-        var object = response.getBody();
+        T object = request(HttpMethod.GET, url, request).retrieve().body(responseType);
         if (object == null) {
-            throw new RestClientException(String.format("Missing response body on GET request for \"%s\": %s ", url, request));
+            // Do not add the request to the message, its headers contain the access token
+            throw new RestClientException(String.format("Missing response body on GET request for \"%s\"", url));
         }
         return object;
     }
@@ -141,7 +140,8 @@ public class AdminApiService implements AdminApi {
     public <T> void postEntity(ShopwareApp app, String shopId, String entity, T requestDto) {
         URI url = getShopUrlBuilder(app, shopId).pathSegment("api", entity).build().toUri();
         var request = new HttpEntity<>(requestDto, getTokenAndSetAuthorizationHeader(app, shopId));
-        restTemplate.postForObject(url, request, Object.class);
+        // Shopware responds with an empty body (204 No Content)
+        request(HttpMethod.POST, url, request).retrieve().toBodilessEntity();
     }
 
     @Override
@@ -168,11 +168,23 @@ public class AdminApiService implements AdminApi {
     }
 
     @Nonnull public <T> T postForObject(URI url, HttpEntity<?> request, Class<T> responseClass) {
-        T rsp = restTemplate.postForObject(url, request, responseClass);
+        T rsp = request(HttpMethod.POST, url, request).retrieve().body(responseClass);
         if (rsp == null) {
-            throw new RestClientException(String.format("Missing response body on POST request for %s: %s", url, request));
+            // Do not add the request to the message, its headers contain the access token
+            throw new RestClientException(String.format("Missing response body on POST request for \"%s\"", url));
         }
         return rsp;
+    }
+
+    private RestClient.RequestBodySpec request(HttpMethod method, URI url, HttpEntity<?> request) {
+        var spec = restClient.method(method)
+                .uri(url)
+                .headers(headers -> headers.addAll(request.getHeaders()));
+        Object body = request.getBody();
+        if (body != null) {
+            spec.body(body);
+        }
+        return spec;
     }
 
     public HttpHeaders getTokenAndSetAuthorizationHeader(ShopwareApp app, String shopId) {

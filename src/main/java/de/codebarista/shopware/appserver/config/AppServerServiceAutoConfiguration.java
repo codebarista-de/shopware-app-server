@@ -1,6 +1,6 @@
 package de.codebarista.shopware.appserver.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import de.codebarista.shopware.appserver.ShopwareApp;
 import de.codebarista.shopware.appserver.TokenService;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntityRepository;
@@ -13,10 +13,11 @@ import de.codebarista.shopware.appserver.service.TokenServiceImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.List;
 
@@ -89,7 +90,7 @@ public class AppServerServiceAutoConfiguration {
      * <p>
      * Users can override by defining their own {@code ShopwareAccessTokenClientService} bean.
      *
-     * @param shopwareRestTemplate RestTemplate configured for Shopware API calls
+     * @param shopwareRestClient RestClient configured for Shopware API calls
      * @param shopManagementService Service for accessing shop data
      * @param properties App server configuration properties
      * @return Configured ShopwareAccessTokenClientService
@@ -97,11 +98,11 @@ public class AppServerServiceAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public ShopwareAccessTokenClientService shopwareAccessTokenClientService(
-            RestTemplate shopwareRestTemplate,
+            @Qualifier(AppServerHttpAutoConfiguration.SHOPWARE_REST_CLIENT) RestClient shopwareRestClient,
             ShopManagementService shopManagementService,
             AppServerProperties properties) {
         LOGGER.debug("Configuring ShopwareAccessTokenClientService");
-        return new ShopwareAccessTokenClientService(shopwareRestTemplate, shopManagementService, properties);
+        return new ShopwareAccessTokenClientService(shopwareRestClient, shopManagementService, properties);
     }
 
     /**
@@ -111,7 +112,7 @@ public class AppServerServiceAutoConfiguration {
      * <p>
      * Users can override by defining their own {@code AdminApiService} bean.
      *
-     * @param shopwareRestTemplate RestTemplate configured for Shopware API calls
+     * @param shopwareRestClient RestClient configured for Shopware API calls
      * @param shopManagementService Service for accessing shop data
      * @param shopwareAccessTokenClientService Service for obtaining access tokens
      * @param properties App server configuration properties
@@ -120,12 +121,12 @@ public class AppServerServiceAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public AdminApiService adminApiService(
-            RestTemplate shopwareRestTemplate,
+            @Qualifier(AppServerHttpAutoConfiguration.SHOPWARE_REST_CLIENT) RestClient shopwareRestClient,
             ShopManagementService shopManagementService,
             ShopwareAccessTokenClientService shopwareAccessTokenClientService,
             AppServerProperties properties) {
         LOGGER.debug("Configuring AdminApiService");
-        return new AdminApiService(shopwareRestTemplate, shopManagementService, shopwareAccessTokenClientService, properties);
+        return new AdminApiService(shopwareRestClient, shopManagementService, shopwareAccessTokenClientService, properties);
     }
 
     /**

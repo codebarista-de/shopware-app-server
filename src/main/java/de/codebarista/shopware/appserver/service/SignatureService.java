@@ -1,7 +1,7 @@
 package de.codebarista.shopware.appserver.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import de.codebarista.shopware.appserver.exception.SignatureInitializationException;
@@ -51,7 +51,7 @@ public class SignatureService {
             String response = objectMapper.writeValueAsString(data);
             String signature = calculateSignature(response, secret);
             return new SignedResponse(response, signature);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException(String.format("Could not calculate signature: %s", e.getMessage()), e);
         }
     }

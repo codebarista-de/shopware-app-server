@@ -1,6 +1,6 @@
 package de.codebarista.shopware.appserver;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import de.codebarista.shopware.appserver.service.SignatureService;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -15,7 +15,7 @@ public class SignatureServiceTest {
 
     @BeforeAll
     public static void setup() {
-        signatureService = new SignatureService(new ObjectMapper());
+        signatureService = new SignatureService(JsonMapper.builder().build());
     }
 
     @Test

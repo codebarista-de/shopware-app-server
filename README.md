@@ -64,8 +64,9 @@ requests to your code.
 
 ## Prerequisites
 
-- Java 17 or later
-- Gradle 8+ or Maven
+- Java 21 or later
+- Spring Boot 4.x (use version 1.x of this library for Spring Boot 3.x)
+- Gradle 8.14+ or Maven
 
 ### Add the app-server as a dependency:
 
@@ -73,7 +74,7 @@ requests to your code.
 
 ```groovy
 dependencies {
-    implementation 'de.codebarista:shopware-app-server:1.1.0'
+    implementation 'de.codebarista:shopware-app-server:2.0.0'
 }
 ```
 
@@ -84,9 +85,38 @@ dependencies {
 <dependency>
     <groupId>de.codebarista</groupId>
     <artifactId>shopware-app-server</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 ```
+
+### Upgrading from 1.x
+
+Version 2.0.0 requires Spring Boot 4 and Java 21. Follow the
+[Spring Boot 4.0 Migration Guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide)
+for your application, then check the App Server specific changes:
+
+- **Jackson 3:** Spring Boot 4 uses Jackson 3, so does the App Server. Replace `com.fasterxml.jackson.databind.*` and
+  `com.fasterxml.jackson.core.*` imports with `tools.jackson.databind.*` and `tools.jackson.core.*`.
+  This affects `ShopwareAppLifecycleDataDto.payload()` (now a `tools.jackson.databind.JsonNode`) and the
+  `SignatureService` constructor (now takes a `tools.jackson.databind.ObjectMapper`).
+  Jackson annotations (`com.fasterxml.jackson.annotation.*`) are unchanged.
+- **Dependencies:** The App Server brings `spring-boot-starter-webmvc`, `spring-boot-starter-restclient` and
+  `spring-boot-starter-liquibase` with it. If your build pins versions of `liquibase-core`, `sqlite-jdbc` or
+  `hibernate-community-dialects`, remove them and let Spring Boot manage them (Hibernate 7, Liquibase 5).
+- **WebFlux removed:** The App Server no longer brings `spring-boot-starter-webflux` (Reactor, Netty) with it.
+  If your application uses `WebClient`, add `spring-boot-starter-webclient` to your dependencies.
+- **`RestClient` instead of `RestTemplate`:** `RestTemplate` is deprecated for removal in Spring Framework 7.1.
+  The `shopwareRestTemplate` bean is replaced by the `RestClient` bean `shopwareRestClient` (see [HTTP Client](#http-client)).
+  The constructors of `AdminApiService` and `ShopwareAccessTokenClientService` take a `RestClient`.
+  If you only use the `AdminApi` interface, nothing changes for you.
+- **HTTP logging:** `app-server.http-request-response-logging-enabled` now works as documented. In 1.x the
+  logging was always active and only controlled by the log level of the `AdminApiHTTPClient` logger.
+- **Tests:** Spring Boot 4 moved its test auto-configurations into separate modules, for example
+  `@DataJpaTest` requires `spring-boot-starter-data-jpa-test` and is now located in
+  `org.springframework.boot.data.jpa.test.autoconfigure`. `@SpringBootTest` no longer configures a `WebTestClient`
+  automatically, add `@AutoConfigureWebTestClient` (from `spring-boot-starter-webflux-test`).
+
+See [CHANGELOG.md](CHANGELOG.md) for all changes.
 
 ## Quick Start
 
@@ -412,11 +442,12 @@ Handle events in your `ShopwareApp` implementation:
 public void onEvent(ShopwareEventDto event, long internalShopId,
                     Locale userLocale, String shopwareLanguageId) {
     String eventName = event.data().event();  // e.g., "order.written"
-    JsonNode payload = event.data().payload(); // Event-specific data
+    // One entry per written entity: entity name, operation (insert/update/delete) and primary key
+    List<ShopwareEventPayloadDto> payload = event.data().payload();
 
     switch (eventName) {
-        case "order.written" -> processOrder(payload, internalShopId);
-        case "product.written" -> syncProduct(payload, internalShopId);
+        case "order.written" -> processOrders(payload, internalShopId);
+        case "product.written" -> syncProducts(payload, internalShopId);
     }
 }
 ```
@@ -456,9 +487,7 @@ public ActionResponseDto<?> onAction(ActionRequestDto action, long internalShopI
 
     if ("processOrder".equals(actionName)) {
         processOrders(ids, internalShopId);
-        return ActionResponseDto.notification(
-                NotificationResponseDto.success("Processed " + ids.size() + " orders!")
-        );
+        return ActionResponseDto.successNotification("Processed " + ids.size() + " orders!");
     }
     return null;
 }
@@ -466,9 +495,11 @@ public ActionResponseDto<?> onAction(ActionRequestDto action, long internalShopI
 
 **Response types** you can return:
 
-- `ActionResponseDto.notification(...)` - Show a toast notification
-- `ActionResponseDto.modal(...)` - Open a modal with custom content
-- `ActionResponseDto.reload(...)` - Reload the current page
+- `ActionResponseDto.successNotification(...)` - Show a toast notification
+  (also `infoNotification`, `warningNotification`, `errorNotification`)
+- `ActionResponseDto.openModal(...)` - Open a modal with custom content
+- `ActionResponseDto.openNewTab(...)` - Open a URL in a new browser tab
+- `ActionResponseDto.reload()` - Reload the current page
 
 Returning `null` results in HTTP 401 (Unauthorized). Use this as a fallback for unhandled actions.
 
@@ -682,18 +713,26 @@ public ResponseEntity<?> myEndpoint(
 
 ## HTTP Client
 
-> **Note:** Avoid using the `shopwareRestTemplate` directly. Use the `AdminApi` instead.
+> **Note:** Avoid using the `shopwareRestClient` directly. Use the `AdminApi` instead.
 
-The App Server provides a pre-configured `RestTemplate`:
+The App Server provides a pre-configured `RestClient`:
 
 ```java
 
 @Autowired
-@Qualifier("shopwareRestTemplate")
-private RestTemplate shopwareRestTemplate;
+@Qualifier("shopwareRestClient")
+private RestClient shopwareRestClient;
 ```
 
-Features: disabled redirects, buffered requests, enhanced error handling, optional request/response logging.
+Features: disabled redirects, buffered requests (no chunked transfer encoding), all non-2xx responses raise a
+`RestClientResponseException`, optional request/response logging.
+
+The client is built from Spring Boot's auto-configured `RestClient.Builder`, so `RestClientCustomizer` beans apply to it.
+To replace it, define your own `RestClient` bean named `shopwareRestClient`.
+
+Request/response logging is enabled with `app-server.http-request-response-logging-enabled: true` and logs at DEBUG
+level to the `AdminApiHTTPClient` logger. It logs complete requests and responses, including the client secret and the
+access token of the OAuth token request, so never enable it in production.
 
 ## Examples
 
