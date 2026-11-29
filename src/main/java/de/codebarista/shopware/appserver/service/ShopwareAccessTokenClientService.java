@@ -8,12 +8,9 @@ import de.codebarista.shopware.appserver.service.dto.auth.ShopwareAdminApiAccess
 import de.codebarista.shopware.appserver.service.dto.auth.ShopwareAdminApiTokenRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.time.OffsetDateTime;
@@ -29,15 +26,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ShopwareAccessTokenClientService {
     private static final Logger LOGGER = LoggerFactory.getLogger(ShopwareAccessTokenClientService.class);
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final ShopManagementService shopManagementService;
     private final ConcurrentHashMap<CacheKey, CachedToken> tokenCache;
     private final boolean sslOnly;
 
-    public ShopwareAccessTokenClientService(RestTemplate restTemplate,
+    public ShopwareAccessTokenClientService(RestClient restClient,
                                             ShopManagementService shopManagementService,
                                             AppServerProperties appServerProperties) {
-        this.restTemplate = restTemplate;
+        this.restClient = restClient;
         this.shopManagementService = shopManagementService;
         tokenCache = new ConcurrentHashMap<>();
         sslOnly = appServerProperties.isSslOnly();
@@ -58,12 +55,8 @@ public class ShopwareAccessTokenClientService {
     }
 
     private ShopwareAdminApiAccessTokenDto requestNewAccessToken(ShopwareShopEntity shop) {
-        var headers = new HttpHeaders();
-        headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
         var accessTokenRequest = new ShopwareAdminApiTokenRequest(
                 shop.getShopAdminApiKey(), shop.getShopAdminApiSecretKey());
-
-        var requestEntity = new HttpEntity<>(accessTokenRequest, headers);
 
         var urlBuilder = UriComponentsBuilder.fromUriString(shop.getShopRequestUrl());
         if (sslOnly) {
@@ -76,18 +69,17 @@ public class ShopwareAccessTokenClientService {
                 .toUri();
 
         try {
-            var response = restTemplate.exchange(
-                    url, HttpMethod.POST, requestEntity, ShopwareAdminApiAccessTokenDto.class);
-            if (response.getStatusCode().is2xxSuccessful()) {
-                var accessToken = response.getBody();
-                if (accessToken != null && accessToken.getAccessToken() != null) {
-                    return response.getBody();
-                } else {
-                    LOGGER.error("POST {} failed with unexpected body {}", url, accessToken);
-                }
-            } else {
-                LOGGER.error("POST {} failed with status {}", url, response.getStatusCode().value());
+            // Responses with a status other than 2xx raise a RestClientException
+            var accessToken = restClient.post()
+                    .uri(url)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(accessTokenRequest)
+                    .retrieve()
+                    .body(ShopwareAdminApiAccessTokenDto.class);
+            if (accessToken != null && accessToken.getAccessToken() != null) {
+                return accessToken;
             }
+            LOGGER.error("POST {} failed with unexpected body (no access token)", url);
             throw ShopwareAccessException.create(shop.getShopId());
 
         } catch (RestClientException e) {

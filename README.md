@@ -4,6 +4,8 @@
 
 A Java Spring Boot library for building Shopware 6 App backends.
 
+> **Upgrading from 1.x?** Version 2.0.0 requires Spring Boot 4 and Java 21. See the [Migration Guide](MIGRATION.md).
+
 ## Overview
 
 Unlike a Shopware Plugin, a [Shopware App][1] cannot directly extend or modify the core functionality
@@ -64,8 +66,9 @@ requests to your code.
 
 ## Prerequisites
 
-- Java 17 or later
-- Gradle 8+ or Maven
+- Java 21 or later
+- Spring Boot 4.x (use version 1.x of this library for Spring Boot 3.x)
+- Gradle 8.14+ or Maven
 
 ### Add the app-server as a dependency:
 
@@ -73,7 +76,7 @@ requests to your code.
 
 ```groovy
 dependencies {
-    implementation 'de.codebarista:shopware-app-server:1.1.0'
+    implementation 'de.codebarista:shopware-app-server:2.0.0'
 }
 ```
 
@@ -84,7 +87,7 @@ dependencies {
 <dependency>
     <groupId>de.codebarista</groupId>
     <artifactId>shopware-app-server</artifactId>
-    <version>1.1.0</version>
+    <version>2.0.0</version>
 </dependency>
 ```
 
@@ -412,11 +415,12 @@ Handle events in your `ShopwareApp` implementation:
 public void onEvent(ShopwareEventDto event, long internalShopId,
                     Locale userLocale, String shopwareLanguageId) {
     String eventName = event.data().event();  // e.g., "order.written"
-    JsonNode payload = event.data().payload(); // Event-specific data
+    // One entry per written entity: entity name, operation (insert/update/delete) and primary key
+    List<ShopwareEventPayloadDto> payload = event.data().payload();
 
     switch (eventName) {
-        case "order.written" -> processOrder(payload, internalShopId);
-        case "product.written" -> syncProduct(payload, internalShopId);
+        case "order.written" -> processOrders(payload, internalShopId);
+        case "product.written" -> syncProducts(payload, internalShopId);
     }
 }
 ```
@@ -456,9 +460,7 @@ public ActionResponseDto<?> onAction(ActionRequestDto action, long internalShopI
 
     if ("processOrder".equals(actionName)) {
         processOrders(ids, internalShopId);
-        return ActionResponseDto.notification(
-                NotificationResponseDto.success("Processed " + ids.size() + " orders!")
-        );
+        return ActionResponseDto.successNotification("Processed " + ids.size() + " orders!");
     }
     return null;
 }
@@ -466,9 +468,11 @@ public ActionResponseDto<?> onAction(ActionRequestDto action, long internalShopI
 
 **Response types** you can return:
 
-- `ActionResponseDto.notification(...)` - Show a toast notification
-- `ActionResponseDto.modal(...)` - Open a modal with custom content
-- `ActionResponseDto.reload(...)` - Reload the current page
+- `ActionResponseDto.successNotification(...)` - Show a toast notification
+  (also `infoNotification`, `warningNotification`, `errorNotification`)
+- `ActionResponseDto.openModal(...)` - Open a modal with custom content
+- `ActionResponseDto.openNewTab(...)` - Open a URL in a new browser tab
+- `ActionResponseDto.reload()` - Reload the current page
 
 Returning `null` results in HTTP 401 (Unauthorized). Use this as a fallback for unhandled actions.
 
@@ -682,18 +686,26 @@ public ResponseEntity<?> myEndpoint(
 
 ## HTTP Client
 
-> **Note:** Avoid using the `shopwareRestTemplate` directly. Use the `AdminApi` instead.
+> **Note:** Avoid using the `shopwareRestClient` directly. Use the `AdminApi` instead.
 
-The App Server provides a pre-configured `RestTemplate`:
+The App Server provides a pre-configured `RestClient`:
 
 ```java
 
 @Autowired
-@Qualifier("shopwareRestTemplate")
-private RestTemplate shopwareRestTemplate;
+@Qualifier("shopwareRestClient")
+private RestClient shopwareRestClient;
 ```
 
-Features: disabled redirects, buffered requests, enhanced error handling, optional request/response logging.
+Features: disabled redirects, buffered requests (no chunked transfer encoding), all non-2xx responses raise a
+`RestClientResponseException`, optional request/response logging.
+
+The client is built from Spring Boot's auto-configured `RestClient.Builder`, so `RestClientCustomizer` beans apply to it.
+To replace it, define your own `RestClient` bean named `shopwareRestClient`.
+
+Request/response logging is enabled with `app-server.http-request-response-logging-enabled: true` and logs at DEBUG
+level to the `AdminApiHTTPClient` logger. It logs complete requests and responses, including the client secret and the
+access token of the OAuth token request, so never enable it in production.
 
 ## Examples
 
@@ -711,7 +723,7 @@ This project follows [Semantic Versioning 2.0.0](https://semver.org/).
 - **MINOR** - New features (backwards compatible)
 - **PATCH** - Bug fixes
 
-See [CHANGELOG.md](CHANGELOG.md) for release history.
+See [CHANGELOG.md](CHANGELOG.md) for release history and [MIGRATION.md](MIGRATION.md) for upgrading.
 
 ## License
 

@@ -1,7 +1,7 @@
 package de.codebarista.shopware.appserver;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import de.codebarista.shopware.appserver.api.dto.action.ActionResponseDto;
 import de.codebarista.shopware.appserver.api.dto.registration.ShopwareAppConfirmationDto;
@@ -94,7 +94,7 @@ public class AppRegistrationApiTest {
 
     public static WebTestClient.ResponseSpec requestConfirmRegistration(WebTestClient webTestClient, ShopwareApp app, String shopSecret, String shopId, String shopUrl) {
         try {
-            byte[] body = new ObjectMapper().writer().withDefaultPrettyPrinter().writeValueAsBytes(
+            byte[] body = JsonMapper.builder().build().writer().withDefaultPrettyPrinter().writeValueAsBytes(
                     new ShopwareAppConfirmationDto(
                             "apiKey",
                             "secretKey",
@@ -110,7 +110,7 @@ public class AppRegistrationApiTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .bodyValue(body)
                     .exchange();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new RuntimeException(e);
         }
     }

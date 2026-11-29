@@ -2,16 +2,16 @@ plugins {
     id 'java-library'
     id 'jacoco'
     id 'com.vanniktech.maven.publish' version '0.34.0'
-    id 'org.springframework.boot' version '3.5.11'
+    id 'org.springframework.boot' version '4.2.0'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
 group = 'de.codebarista'
-version = '1.1.0'
+version = '2.0.0'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -21,29 +21,29 @@ repositories {
 
 dependencyManagement {
     imports {
-        mavenBom 'org.springframework.boot:spring-boot-dependencies:3.5.11'
+        mavenBom 'org.springframework.boot:spring-boot-dependencies:4.2.0'
     }
 }
 
 dependencies {
-    api 'org.springframework.boot:spring-boot-starter-web'
-    api 'org.springframework.boot:spring-boot-starter-webflux'
+    api 'org.springframework.boot:spring-boot-starter-webmvc'
+    // The auto-configured RestClient.Builder lives in its own module since Spring Boot 4
+    api 'org.springframework.boot:spring-boot-starter-restclient'
     api 'org.springframework.boot:spring-boot-starter-security'
     api 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // Spring Boot's Liquibase auto-configuration (spring.liquibase.*) lives in its own module since Spring Boot 4.
+    // It is required for user-defined migrations (app-server.database.user-migrations=true).
+    api 'org.springframework.boot:spring-boot-starter-liquibase'
     api 'com.aventrix.jnanoid:jnanoid:2.0.0'
 
-    api 'org.liquibase:liquibase-core:4.29.0'
-    api 'org.xerial:sqlite-jdbc:3.45.2.0'
-    api 'org.hibernate.orm:hibernate-community-dialects:6.4.4.Final'
-    api 'org.openapitools:jackson-databind-nullable:0.2.6'
+    // Versions of sqlite-jdbc and hibernate-community-dialects are managed by Spring Boot
+    api 'org.xerial:sqlite-jdbc'
+    api 'org.hibernate.orm:hibernate-community-dialects'
+    api 'org.openapitools:jackson-databind-nullable:0.2.13'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    testImplementation 'org.springframework.security:spring-security-test'
-}
-
-// Remove commons-logging from all dependencies
-configurations.api {
-    exclude group: 'commons-logging', module: 'commons-logging'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webflux-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 }
 
 // Disable Spring Boot's bootJar task for library projects
