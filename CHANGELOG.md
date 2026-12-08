@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.0] - ???
+
+### Added
+
+- Searching Admin API entities by versionId
+
 ## [1.1.0] - 2026-02-24
 
 ### Added
