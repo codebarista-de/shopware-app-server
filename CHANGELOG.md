@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [2.0.0] - Unreleased
 
+### Added
+
+- Searching Admin API entities by versionId
+
 ### Changed
 
 - **Breaking:** Requires Spring Boot 4 (Spring Framework 7, Spring Security 7, Hibernate 7, Liquibase 5).
