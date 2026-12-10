@@ -7,8 +7,8 @@ import de.codebarista.shopware.appserver.exception.InvalidShopUrlException;
 import de.codebarista.shopware.appserver.exception.NoSuchShopException;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntity;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntityRepository;
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,7 +38,7 @@ public class ShopManagementService {
         this.properties = properties;
     }
 
-    @Nonnull public String registerShop(@Nonnull ShopwareApp app, @Nonnull String shopId, @Nonnull String shopUrl,
+    @NonNull public String registerShop(@NonNull ShopwareApp app, @NonNull String shopId, @NonNull String shopUrl,
                                         @Nullable String shopwareVersion, boolean reRegistrationVerifiedWithShopSignature) {
         String shopHost = inferShopHost(shopUrl);
         ShopwareShopEntity shop = getShopById(app, shopId).orElse(new ShopwareShopEntity(app.getAppKey(), shopId));
@@ -79,7 +79,7 @@ public class ShopManagementService {
     }
 
     public boolean confirmShopRegistration(
-            @Nonnull ShopwareApp app, @Nonnull String shopId, @Nonnull String shopUrl, @Nonnull String apiKey, @Nonnull String secretKey) {
+            @NonNull ShopwareApp app, @NonNull String shopId, @NonNull String shopUrl, @NonNull String apiKey, @NonNull String secretKey) {
         String shopHost = inferShopHost(shopUrl);
         return shopwareShopEntityRepository.findByAppKeyAndShopId(app.getAppKey(), shopId)
                 .map(shopEntity -> confirmRegistration(shopEntity, shopHost, apiKey, secretKey))
@@ -114,7 +114,7 @@ public class ShopManagementService {
         return true;
     }
 
-    @Nonnull public Optional<ShopwareShopEntity> getShopByUrl(@Nonnull ShopwareApp app, @Nonnull String shopUrl) {
+    @NonNull public Optional<ShopwareShopEntity> getShopByUrl(@NonNull ShopwareApp app, @NonNull String shopUrl) {
         String shopHost = inferShopHost(shopUrl);
         LOGGER.debug("Get shop for {} by host '{}'", app, shopHost);
         var shops = shopwareShopEntityRepository.findByAppKeyAndShopHost(app.getAppKey(), shopHost);
@@ -132,7 +132,7 @@ public class ShopManagementService {
         }
     }
 
-    @Nonnull public Optional<ShopwareShopEntity> getShopById(@Nonnull ShopwareApp app, @Nonnull String shopId) {
+    @NonNull public Optional<ShopwareShopEntity> getShopById(@NonNull ShopwareApp app, @NonNull String shopId) {
         LOGGER.debug("Get shop for {} by id '{}'", app, shopId);
         return shopwareShopEntityRepository.findByAppKeyAndShopId(app.getAppKey(), shopId);
     }
@@ -140,13 +140,13 @@ public class ShopManagementService {
     /**
      * @throws NoSuchShopException if no shop with the specified ID exists for this app
      */
-    @Nonnull public ShopwareShopEntity getShopByIdOrThrow(@Nonnull ShopwareApp app, @Nonnull String shopId) {
+    @NonNull public ShopwareShopEntity getShopByIdOrThrow(@NonNull ShopwareApp app, @NonNull String shopId) {
         LOGGER.debug("Get shop for {} by id '{}'", app, shopId);
         return shopwareShopEntityRepository.findByAppKeyAndShopId(app.getAppKey(), shopId)
                 .orElseThrow(() -> NoSuchShopException.byId(app, shopId));
     }
 
-    public void deleteShop(@Nonnull ShopwareApp app, @Nonnull String shopId, @Nonnull String shopUrl) {
+    public void deleteShop(@NonNull ShopwareApp app, @NonNull String shopId, @NonNull String shopUrl) {
         String shopHost = inferShopHost(shopUrl);
 
         final var shop = shopwareShopEntityRepository.findByAppKeyAndShopId(app.getAppKey(), shopId).orElse(null);

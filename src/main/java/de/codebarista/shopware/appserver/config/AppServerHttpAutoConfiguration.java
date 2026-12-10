@@ -9,6 +9,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpStatusCode;
+import org.springframework.http.MediaType;
 import org.springframework.http.client.BufferingClientHttpRequestFactory;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -17,7 +18,9 @@ import org.springframework.web.client.RestClientResponseException;
 
 import java.io.IOException;
 import java.net.http.HttpClient;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.util.Optional;
 
 /**
  * Auto-configuration for HTTP client functionality in the Shopware App Server.
@@ -78,9 +81,17 @@ public class AppServerHttpAutoConfiguration {
     private static RestClientResponseException createUnexpectedStatusException(ClientHttpResponse response)
             throws IOException {
         HttpStatusCode statusCode = response.getStatusCode();
-        byte[] body = response.getBody().readAllBytes();
+        byte[] body;
+        try {
+            body = response.getBody().readAllBytes();
+        } catch (IOException ex) {
+            body = new byte[0];
+        }
         String message = String.format("Unexpected status %d %s", statusCode.value(), response.getStatusText());
+        Charset charset = Optional.ofNullable(response.getHeaders().getContentType())
+                .map(MediaType::getCharset)
+                .orElse(StandardCharsets.UTF_8);
         return new RestClientResponseException(message, statusCode, response.getStatusText(),
-                response.getHeaders(), body, StandardCharsets.UTF_8);
+                response.getHeaders(), body, charset);
     }
 }

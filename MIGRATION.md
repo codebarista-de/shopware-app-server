@@ -24,6 +24,10 @@ for your application, then check the App Server specific changes:
   (see [HTTP Client](README.md#http-client)).
   The constructors of `AdminApiService` and `ShopwareAccessTokenClientService` take a `RestClient`.
   If you only use the `AdminApi` interface, nothing changes for you.
+- **`AdminApiService.getForObject`/`postForObject`:** Both methods no longer take an `HttpEntity`. Pass the headers
+  and the request body directly:
+  `getForObject(url, new HttpEntity<>(headers), type)` becomes `getForObject(url, headers, type)` and
+  `postForObject(url, new HttpEntity<>(body, headers), type)` becomes `postForObject(url, headers, body, type)`.
 - **HTTP logging:** `app-server.http-request-response-logging-enabled` now works as documented. In 1.x the
   logging was always active and only controlled by the log level of the `AdminApiHTTPClient` logger.
 - **Tests:** Spring Boot 4 moved its test auto-configurations into separate modules, for example

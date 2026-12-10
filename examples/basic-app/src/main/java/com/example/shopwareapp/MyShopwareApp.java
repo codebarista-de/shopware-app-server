@@ -5,7 +5,7 @@ import de.codebarista.shopware.appserver.ShopwareApp;
 import de.codebarista.shopware.appserver.api.dto.action.ActionRequestDto;
 import de.codebarista.shopware.appserver.api.dto.action.ActionResponseDto;
 import de.codebarista.shopware.appserver.api.dto.event.ShopwareEventDto;
-import jakarta.annotation.Nonnull;
+import org.jspecify.annotations.NonNull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
@@ -162,17 +162,17 @@ public class MyShopwareApp implements ShopwareApp {
     }
 
     @Override
-    public void onRegisterShop(@Nonnull String shopHost, @Nonnull String shopId, long internalShopId) {
+    public void onRegisterShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId) {
 
     }
 
     @Override
-    public void onReRegisterShop(@Nonnull String shopHost, @Nonnull String shopId, long internalShopId) {
+    public void onReRegisterShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId) {
 
     }
 
     @Override
-    public void onDeleteShop(@Nonnull String shopHost, @Nonnull String shopId, long internalShopId) {
+    public void onDeleteShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId) {
 
     }
 }

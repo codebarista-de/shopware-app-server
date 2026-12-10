@@ -1,6 +1,5 @@
 package de.codebarista.shopware.appserver.util;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectWriter;
 import tools.jackson.databind.cfg.DateTimeFeature;
@@ -30,23 +29,14 @@ public class Json {
         // Use same format as shopware's admin api
         var dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx");
         // Jackson 3 has built-in java.time support, only the format needs to be customized
-        var timeModule = new SimpleModule("ShopwareDateTimeModule");
+        var timeModule = new SimpleModule();
         timeModule.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer(dateFormatter));
-        timeModule.addSerializer(OffsetDateTime.class, new ShopwareOffsetDateTimeSerializer(dateFormatter));
+        timeModule.addSerializer(OffsetDateTime.class, OffsetDateTimeSerializer.INSTANCE.withFormatter(dateFormatter));
         JSON_WRITER = JsonMapper.builder()
                 .addModule(timeModule)
                 .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
                 .build()
                 .writer();
-    }
-
-    /**
-     * The configuring constructor of {@link OffsetDateTimeSerializer} is protected in Jackson 3.
-     */
-    private static final class ShopwareOffsetDateTimeSerializer extends OffsetDateTimeSerializer {
-        private ShopwareOffsetDateTimeSerializer(DateTimeFormatter formatter) {
-            super(OffsetDateTimeSerializer.INSTANCE, false, formatter, JsonFormat.Shape.STRING);
-        }
     }
 
     /**

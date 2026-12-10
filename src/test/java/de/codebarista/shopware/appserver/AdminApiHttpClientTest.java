@@ -178,7 +178,6 @@ public class AdminApiHttpClientTest {
         shopware.stub("POST", "/api/search/product-manufacturer", StubResponse.json(200,
                 "{\"total\":2,\"data\":[{\"id\":\"m1\",\"name\":\"Acme\"},{\"id\":\"m2\",\"name\":\"Globex\"}]}"));
 
-        // underscore naming must be converted to dash naming
         List<Manufacturer> result = adminApi.search(app, shopId, "product_manufacturer", new SearchQuery(),
                 ManufacturerSearchResult.class, "language-id-123");
 

@@ -5,7 +5,7 @@ import de.codebarista.shopware.appserver.ShopwareApp;
 import de.codebarista.shopware.appserver.service.dto.search.SearchQuery;
 import de.codebarista.shopware.appserver.service.dto.search.SearchResult;
 import de.codebarista.shopware.appserver.service.dto.sync.SyncResult;
-import jakarta.annotation.Nonnull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -39,23 +39,24 @@ public class AdminApiStub implements AdminApi {
     }
 
     @Override
-    @Nonnull public <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query,
-                                       Class<? extends SearchResult<T>> responseType, String shopwareLanguageId) {
+    @NonNull
+    public <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query,
+                              Class<? extends SearchResult<T>> responseType, String shopwareLanguageId) {
         return List.of();
     }
 
     @Override
-    @Nonnull public <T> T script(ShopwareApp app, String shopId, String hookName, Object requestBody, Class<T> responseClass) {
+    @NonNull public <T> T script(ShopwareApp app, String shopId, String hookName, Object requestBody, Class<T> responseClass) {
         return responseClass.cast(scriptResult);
     }
 
     @Override
-    @Nonnull public SyncResult sync(ShopwareApp app, String shopId, Object requestBody) {
+    @NonNull public SyncResult sync(ShopwareApp app, String shopId, Object requestBody) {
         throw new RuntimeException("Method 'sync' not implemented in stub");
     }
 
     @Override
-    @Nonnull public <T> T sync(ShopwareApp app, String shopId, Object requestBody, Class<T> responseClass) {
+    @NonNull public <T> T sync(ShopwareApp app, String shopId, Object requestBody, Class<T> responseClass) {
         throw new RuntimeException("Method 'sync' not implemented in stub");
     }
 

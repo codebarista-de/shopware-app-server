@@ -18,6 +18,9 @@ All notable changes to this project will be documented in this file.
 - **Breaking:** `RestClient` replaces the `RestTemplate` (deprecated for removal in Spring Framework 7.1).
   The `shopwareRestTemplate` bean is replaced by the `RestClient` bean `shopwareRestClient`, and the constructors of
   `AdminApiService` and `ShopwareAccessTokenClientService` take a `RestClient`. The `AdminApi` interface is unchanged.
+- **Breaking:** `AdminApiService.getForObject(URI, HttpHeaders, Class)` and
+  `AdminApiService.postForObject(URI, HttpHeaders, Object, Class)` take the headers (and the request body) directly
+  instead of an `HttpEntity`
 - Exception messages for missing response bodies no longer contain the request headers (which included the access token)
 
 ### Fixed
