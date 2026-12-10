@@ -1,6 +1,6 @@
 package de.codebarista.shopware.appserver.util;
 
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Utility class for working with locales in the context of Shopware.
@@ -28,9 +28,9 @@ public class Locales {
 
         String[] parts = shopwareLanguage.split("-");
         if (parts.length == 2) {
-            return new java.util.Locale(parts[0], parts[1]);
+            return java.util.Locale.of(parts[0], parts[1]);
         } else if (parts.length == 1) {
-            return new java.util.Locale(parts[0]);
+            return java.util.Locale.of(parts[0]);
         }
 
         return java.util.Locale.getDefault();

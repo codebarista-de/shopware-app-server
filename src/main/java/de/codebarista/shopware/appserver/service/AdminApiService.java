@@ -8,13 +8,12 @@ import de.codebarista.shopware.appserver.service.dto.CreateShopwareNotificationD
 import de.codebarista.shopware.appserver.service.dto.search.SearchQuery;
 import de.codebarista.shopware.appserver.service.dto.search.SearchResult;
 import de.codebarista.shopware.appserver.service.dto.sync.SyncResult;
-import jakarta.annotation.Nonnull;
-import org.springframework.http.HttpEntity;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
@@ -29,18 +28,17 @@ import java.util.List;
  */
 public class AdminApiService implements AdminApi {
     public static final String BEARER_PREFIX = "Bearer ";
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final ShopManagementService shopManagementService;
     private final ShopwareAccessTokenClientService shopwareAccessTokenClientService;
     private final boolean sslOnly;
     private int pageSize = 100;
 
-    public AdminApiService(RestTemplate restTemplate,
+    public AdminApiService(RestClient restClient,
                            ShopManagementService shopManagementService,
                            ShopwareAccessTokenClientService shopwareAccessTokenClientService,
                            AppServerProperties appServerProperties) {
-        this.restTemplate = restTemplate;
-        restTemplate.setInterceptors(List.of(new HttpRequestResponseLoggingInterceptor()));
+        this.restClient = restClient;
         this.shopManagementService = shopManagementService;
         this.shopwareAccessTokenClientService = shopwareAccessTokenClientService;
         sslOnly = appServerProperties.isSslOnly();
@@ -59,12 +57,12 @@ public class AdminApiService implements AdminApi {
         return builder;
     }
 
-    @Nonnull public <T> List<T> search(ShopwareApp app,
-                                       String shopId,
-                                       String entityName,
-                                       SearchQuery query,
-                                       Class<? extends SearchResult<T>> responseType,
-                                       String shopwareLanguageId) {
+    @NonNull public <T> List<T> search(ShopwareApp app,
+                              String shopId,
+                              String entityName,
+                              SearchQuery query,
+                              Class<? extends SearchResult<T>> responseType,
+                              String shopwareLanguageId) {
         List<T> results = new ArrayList<>();
         query.limit(pageSize);
         for (int currentPageNum = 1; ; currentPageNum++) {
@@ -101,15 +99,18 @@ public class AdminApiService implements AdminApi {
         entityName = entityName.replace('_', '-');
 
         URI url = getShopUrlBuilder(app, shopId).pathSegment("api", "search", entityName).build().toUri();
-        return postForObject(url, new HttpEntity<>(searchQuery, headers), responseType);
+        return postForObject(url, headers, searchQuery, responseType);
     }
 
-
-    @Nonnull public <T> T getForObject(URI url, HttpEntity<?> request, Class<T> responseType) {
-        var response = restTemplate.exchange(url, HttpMethod.GET, request, responseType);
-        var object = response.getBody();
+    @NonNull public <T> T getForObject(URI url, HttpHeaders headers, Class<T> responseType) {
+        T object = restClient.get()
+                .uri(url)
+                .headers(requestHeaders -> requestHeaders.addAll(headers))
+                .retrieve()
+                .body(responseType);
         if (object == null) {
-            throw new RestClientException(String.format("Missing response body on GET request for \"%s\": %s ", url, request));
+            // Do not add the request to the message, its headers contain the access token
+            throw new RestClientException(String.format("Missing response body on GET request for \"%s\"", url));
         }
         return object;
     }
@@ -138,39 +139,51 @@ public class AdminApiService implements AdminApi {
         postEntity(app, shopId, "notification", notification);
     }
 
-    public <T> void postEntity(ShopwareApp app, String shopId, String entity, T requestDto) {
+    public <T> void postEntity(ShopwareApp app, String shopId, String entity, @NonNull T requestDto) {
         URI url = getShopUrlBuilder(app, shopId).pathSegment("api", entity).build().toUri();
-        var request = new HttpEntity<>(requestDto, getTokenAndSetAuthorizationHeader(app, shopId));
-        restTemplate.postForObject(url, request, Object.class);
+        // Shopware responds with an empty body (204 No Content)
+        restClient.post()
+                .uri(url)
+                .headers(requestHeaders -> requestHeaders.addAll(getTokenAndSetAuthorizationHeader(app, shopId)))
+                .body(requestDto)
+                .retrieve()
+                .toBodilessEntity();
     }
 
     @Override
-    @Nonnull public <T> T script(ShopwareApp app, String shopId, String hookName, Object requestBody, Class<T> responseClass) {
+    @NonNull public <T> T script(ShopwareApp app, String shopId, String hookName, Object requestBody, Class<T> responseClass) {
         var url = getShopUrlBuilder(app, shopId).pathSegment("api", "script", hookName).build().toUri();
         var headers = getTokenAndSetAuthorizationHeader(app, shopId);
         headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-        return postForObject(url, new HttpEntity<>(requestBody, headers), responseClass);
+        return postForObject(url, headers, requestBody, responseClass);
     }
 
     @Override
-    @Nonnull public SyncResult sync(ShopwareApp app, String shopId, Object requestBody) {
+    @NonNull public SyncResult sync(ShopwareApp app, String shopId, Object requestBody) {
         return sync(app, shopId, requestBody, SyncResult.class);
     }
 
     @Override
-    @Nonnull public <T> T sync(ShopwareApp app, String shopId, Object requestBody, Class<T> responseClass) {
+    @NonNull public <T> T sync(ShopwareApp app, String shopId, Object requestBody, Class<T> responseClass) {
         var url = getShopUrlBuilder(app, shopId).pathSegment("api", "_action", "sync").build().toUri();
         var headers = getTokenAndSetAuthorizationHeader(app, shopId);
         headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
         headers.add("single-operation", "1");
         headers.add("indexing-behavior", "use-queue-indexing");
-        return postForObject(url, new HttpEntity<>(requestBody, headers), responseClass);
+        return postForObject(url, headers, requestBody, responseClass);
     }
 
-    @Nonnull public <T> T postForObject(URI url, HttpEntity<?> request, Class<T> responseClass) {
-        T rsp = restTemplate.postForObject(url, request, responseClass);
+    @NonNull public <T> T postForObject(URI url, HttpHeaders headers, @Nullable Object body, Class<T> responseClass) {
+        var spec = restClient.post()
+                .uri(url)
+                .headers(requestHeaders -> requestHeaders.addAll(headers));
+        if (body != null) {
+            spec.body(body);
+        }
+        T rsp = spec.retrieve().body(responseClass);
         if (rsp == null) {
-            throw new RestClientException(String.format("Missing response body on POST request for %s: %s", url, request));
+            // Do not add the request to the message, its headers contain the access token
+            throw new RestClientException(String.format("Missing response body on POST request for \"%s\"", url));
         }
         return rsp;
     }

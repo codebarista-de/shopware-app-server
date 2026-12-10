@@ -1,7 +1,7 @@
 package de.codebarista.shopware.appserver;
 
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Service for managing authentication tokens for app-to-backend communication.
@@ -21,7 +21,7 @@ public interface TokenService {
      * @param shopId the Shopware shop ID
      * @return a new authentication token
      */
-    @Nonnull String generateAppToken(@Nonnull ShopwareApp app, @Nonnull String shopId);
+    @NonNull String generateAppToken(@NonNull ShopwareApp app, @NonNull String shopId);
 
     /**
      * Validates whether the provided token is valid for the given app and shop combination.
@@ -41,5 +41,5 @@ public interface TokenService {
      * @param token the token to check for expiration
      * @return true if the token has expired, false otherwise
      */
-    boolean isTokenExpired(@Nonnull String token);
+    boolean isTokenExpired(@NonNull String token);
 }

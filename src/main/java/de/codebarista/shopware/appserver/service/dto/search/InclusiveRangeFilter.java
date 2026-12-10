@@ -1,7 +1,7 @@
 package de.codebarista.shopware.appserver.service.dto.search;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
