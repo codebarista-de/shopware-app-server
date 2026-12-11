@@ -79,13 +79,23 @@ public interface AdminApi {
      * @param <T>                java type of the entity
      * @return a list of all entity instances that match the query
      */
-    @Nonnull <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType, String shopwareLanguageId);
+    @Nonnull default <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType, String shopwareLanguageId) {
+        return search(app, shopId, entityName, query, responseType, AdminApiContext.language(shopwareLanguageId));
+    }
+
+    /**
+     * Like {@link AdminApi#search(ShopwareApp, String, String, SearchQuery, Class, String)}, but with the full
+     * request context: the language of translated fields and the entity version that is read.
+     *
+     * @param context the language and the entity version the Admin API is queried in
+     */
+    @Nonnull <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType, AdminApiContext context);
 
     /**
      * Like {@link AdminApi#search(ShopwareApp, String, String, SearchQuery, Class, String)} but {@code shopwareLanguageId} set to {@code null}
      */
     @Nonnull default <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType) {
-        return search(app, shopId, entityName, query, responseType, null);
+        return search(app, shopId, entityName, query, responseType, AdminApiContext.DEFAULT);
     }
 
     /**

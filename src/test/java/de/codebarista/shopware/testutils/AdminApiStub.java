@@ -1,6 +1,7 @@
 package de.codebarista.shopware.testutils;
 
 import de.codebarista.shopware.appserver.AdminApi;
+import de.codebarista.shopware.appserver.AdminApiContext;
 import de.codebarista.shopware.appserver.ShopwareApp;
 import de.codebarista.shopware.appserver.service.dto.search.SearchQuery;
 import de.codebarista.shopware.appserver.service.dto.search.SearchResult;
@@ -41,6 +42,11 @@ public class AdminApiStub implements AdminApi {
     @Override
     @Nonnull public <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query,
                                        Class<? extends SearchResult<T>> responseType, String shopwareLanguageId) {
+        return List.of();
+    }
+    @Override
+    public <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query,
+            Class<? extends SearchResult<T>> responseType, AdminApiContext context) {
         return List.of();
     }
 
