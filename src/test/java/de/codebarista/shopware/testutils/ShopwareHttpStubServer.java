@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -79,7 +80,11 @@ public class ShopwareHttpStubServer implements AutoCloseable {
      * @return base URL of the stub server, e.g. {@code http://127.0.0.1:54321}
      */
     public String baseUrl() {
-        return "http://127.0.0.1:" + server.getAddress().getPort();
+        var address = server.getAddress();
+        String host = address.getAddress() instanceof Inet6Address
+                ? "[" + address.getAddress().getHostAddress() + "]"
+                : address.getAddress().getHostAddress();
+        return "http://" + host + ":" + address.getPort();
     }
 
     public void stub(String method, String path, StubResponse response) {
