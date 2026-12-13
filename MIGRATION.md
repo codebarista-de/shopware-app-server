@@ -34,3 +34,11 @@ for your application, then check the App Server specific changes:
   `@DataJpaTest` requires `spring-boot-starter-data-jpa-test` and is now located in
   `org.springframework.boot.data.jpa.test.autoconfigure`. `@SpringBootTest` no longer configures a `WebTestClient`
   automatically, add `@AutoConfigureWebTestClient` (from `spring-boot-starter-webflux-test`).
+- **`AdminApi.search` requires an `AdminApiContext`:** The language ID and the entity version are passed as an
+  `AdminApiContext`, and the overloads without a context are removed:
+  `search(app, shopId, "product", query, ProductSearchResult.class, languageId)` becomes
+  `search(app, shopId, "product", query, ProductSearchResult.class, AdminApiContext.languageId(languageId))`,
+  and `search(app, shopId, "product", query, ProductSearchResult.class)` becomes
+  `search(app, shopId, "product", query, ProductSearchResult.class, AdminApiContext.languageId(null))`.
+  Use `AdminApiContext.versionId(versionId)` to read a specific entity version.
+  The same applies to `AdminApiService.postSearch`.

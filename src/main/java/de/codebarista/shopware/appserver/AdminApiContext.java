@@ -1,7 +1,6 @@
 package de.codebarista.shopware.appserver;
 
-import jakarta.annotation.Nullable;
-import org.springframework.http.HttpHeaders;
+import org.jspecify.annotations.Nullable;
 
 /**
  * The context an Admin API request is executed in: the language and the entity version.
@@ -12,21 +11,19 @@ import org.springframework.http.HttpHeaders;
  * @param versionId  ID of the entity version to read, or {@code null} for the live version.
  */
 public record AdminApiContext(@Nullable String languageId, @Nullable String versionId) {
-    public static final AdminApiContext DEFAULT = new AdminApiContext(null, null);
-
-    public static AdminApiContext language(@Nullable String languageId) {
+    public static AdminApiContext languageId(@Nullable String languageId) {
         return new AdminApiContext(languageId, null);
     }
 
-    public static AdminApiContext version(@Nullable String versionId) {
+    public static AdminApiContext versionId(@Nullable String versionId) {
         return new AdminApiContext(null, versionId);
     }
 
-    public AdminApiContext withLanguage(@Nullable String languageId) {
+    public AdminApiContext withLanguageId(@Nullable String languageId) {
         return new AdminApiContext(languageId, versionId);
     }
 
-    public AdminApiContext withVersion(@Nullable String versionId) {
+    public AdminApiContext withVersionId(@Nullable String versionId) {
         return new AdminApiContext(languageId, versionId);
     }
 }

@@ -181,7 +181,7 @@ public class AdminApiHttpClientTest {
                 "{\"total\":2,\"data\":[{\"id\":\"m1\",\"name\":\"Acme\"},{\"id\":\"m2\",\"name\":\"Globex\"}]}"));
 
         List<Manufacturer> result = adminApi.search(app, shopId, "product_manufacturer", new SearchQuery(),
-                ManufacturerSearchResult.class, "language-id-123");
+                ManufacturerSearchResult.class, AdminApiContext.languageId("language-id-123"));
 
         assertThat(result).containsExactly(new Manufacturer("m1", "Acme"), new Manufacturer("m2", "Globex"));
         var request = shopware.requests("POST", "/api/search/product-manufacturer").get(0);

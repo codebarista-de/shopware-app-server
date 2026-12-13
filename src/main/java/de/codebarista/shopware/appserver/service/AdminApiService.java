@@ -82,16 +82,6 @@ public class AdminApiService implements AdminApi {
                                           SearchQuery searchQuery,
                                           String entityName,
                                           Class<? extends SearchResult<T>> responseType,
-                                          String shopwareLanguageId) {
-        return postSearch(app, shopId, searchQuery, entityName, responseType,
-                AdminApiContext.language(shopwareLanguageId));
-    }
-
-    public <T> SearchResult<T> postSearch(ShopwareApp app,
-                                          String shopId,
-                                          SearchQuery searchQuery,
-                                          String entityName,
-                                          Class<? extends SearchResult<T>> responseType,
                                           AdminApiContext context) {
         var headers = getTokenAndSetAuthorizationHeader(app, shopId);
         headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);

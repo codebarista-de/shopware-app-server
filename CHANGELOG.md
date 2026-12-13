@@ -6,7 +6,8 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- Searching Admin API entities by versionId
+- `AdminApiContext`: the language of translated fields and the entity version an Admin API request is executed in,
+  which allows searching Admin API entities by versionId
 
 ### Changed
 
@@ -26,6 +27,10 @@ All notable changes to this project will be documented in this file.
   `AdminApiService.postForObject(URI, HttpHeaders, Object, Class)` take the headers (and the request body) directly
   instead of an `HttpEntity`
 - Exception messages for missing response bodies no longer contain the request headers (which included the access token)
+- **Breaking:** `AdminApi.search` takes an `AdminApiContext` instead of a `shopwareLanguageId`. The overloads
+  `search(app, shopId, entityName, query, responseType, String shopwareLanguageId)` and
+  `search(app, shopId, entityName, query, responseType)` are removed, the context is now required.
+  The same applies to `AdminApiService.postSearch`.
 
 ### Fixed
 
