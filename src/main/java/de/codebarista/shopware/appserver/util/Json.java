@@ -28,9 +28,11 @@ public class Json {
     static {
         // Use same format as shopware's admin api
         var dateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSSxxx");
+        // A LocalDateTime has no offset, so it cannot be formatted with the "xxx" offset pattern
+        var localDateFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS");
         // Jackson 3 has built-in java.time support, only the format needs to be customized
         var timeModule = new SimpleModule();
-        timeModule.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer(dateFormatter));
+        timeModule.addSerializer(LocalDateTime.class, new LocalDateTimeSerializer(localDateFormatter));
         timeModule.addSerializer(OffsetDateTime.class, OffsetDateTimeSerializer.INSTANCE.withFormatter(dateFormatter));
         JSON_WRITER = JsonMapper.builder()
                 .addModule(timeModule)
