@@ -8,6 +8,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.BufferingClientHttpRequestFactory;
@@ -43,6 +44,7 @@ public class AppServerHttpAutoConfiguration {
      * - Disabled automatic redirects to prevent infinite redirect loops
      * - Buffered request factory to disable chunked encoding (required for some Shopware endpoints)
      * - Treats all non-2xx responses as errors (by default, only 4xx and 5xx are errors)
+     * - Sends {@code Accept: application/json} by default
      * - Optional request/response logging
      */
     @Bean(SHOPWARE_REST_CLIENT)
@@ -59,6 +61,7 @@ public class AppServerHttpAutoConfiguration {
 
         var builder = restClientBuilder.clone()
                 .requestFactory(requestFactory)
+                .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
                 // 4xx and 5xx responses are handled by the default status handler of the RestClient,
                 // which throws HttpClientErrorException or HttpServerErrorException.
                 // Responses with 1xx and 3xx status codes must be treated as errors as well.

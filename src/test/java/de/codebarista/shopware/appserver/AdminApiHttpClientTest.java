@@ -129,6 +129,7 @@ public class AdminApiHttpClientTest {
         var tokenRequests = shopware.requests("POST", TOKEN_PATH);
         assertThat(tokenRequests).hasSize(1);
         assertThat(tokenRequests.get(0).header("Content-Type")).startsWith("application/json");
+        assertThat(tokenRequests.get(0).header("Accept")).isEqualTo("application/json");
         assertThat(tokenRequests.get(0).body())
                 .contains("\"grant_type\":\"client_credentials\"")
                 .contains("\"client_id\":\"client-id-" + shopId + "\"")
@@ -167,6 +168,7 @@ public class AdminApiHttpClientTest {
         var request = shopware.requests("POST", "/api/notification").get(0);
         assertThat(request.header("Authorization")).isEqualTo("Bearer " + ACCESS_TOKEN);
         assertThat(request.header("Content-Type")).startsWith("application/json");
+        assertThat(request.header("Accept")).isEqualTo("application/json");
         assertThat(request.body())
                 .contains("\"status\":\"error\"")
                 .contains("\"message\":\"Something went wrong\"");
@@ -198,6 +200,7 @@ public class AdminApiHttpClientTest {
 
         assertThat(result.successful()).isTrue();
         var request = shopware.requests("POST", "/api/_action/sync").get(0);
+        assertThat(request.header("Accept")).isEqualTo("application/json");
         assertThat(request.header("single-operation")).isEqualTo("1");
         assertThat(request.header("indexing-behavior")).isEqualTo("use-queue-indexing");
         assertThat(request.body()).isEqualTo("{\"op\":\"upsert\"}");
