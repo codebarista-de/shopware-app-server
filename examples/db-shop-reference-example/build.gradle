@@ -8,6 +8,7 @@ group = 'org.example'
 version = '1.0-SNAPSHOT'
 
 repositories {
+    mavenLocal()
     mavenCentral()
 }
 
@@ -18,7 +19,7 @@ java {
 }
 
 dependencies {
-    implementation 'de.codebarista:shopware-app-server:+'
+    implementation 'de.codebarista:shopware-app-server:2.+'
 
     // Test dependencies
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

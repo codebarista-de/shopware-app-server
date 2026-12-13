@@ -14,12 +14,13 @@ java {
 }
 
 repositories {
+    mavenLocal()
     mavenCentral()
 }
 
 dependencies {
     // Shopware App Server library
-    implementation 'de.codebarista:shopware-app-server:+'
+    implementation 'de.codebarista:shopware-app-server:2.+'
 
     // Optional: Add if you need to work with Shopware API models
     // implementation 'de.codebarista:shopware-model:X.Y.Z'
