@@ -38,6 +38,20 @@ public class AppServerHttpAutoConfiguration {
      */
     public static final String SHOPWARE_REST_CLIENT = "shopwareRestClient";
 
+    static final String HTTP_LOGGING_ENABLED_WARNING = """
+
+            ********************************************************************************
+            *  WARNING: HTTP REQUEST/RESPONSE LOGGING IS ENABLED
+            *  (app-server.http-request-response-logging-enabled=true)
+            *
+            *  All Shopware API requests and responses are logged in PLAIN TEXT,
+            *  INCLUDING SECRETS: client secrets, access tokens and Authorization headers.
+            *  Messages are logged at DEBUG level to the logger '%s'.
+            *
+            *  Use this for debugging only. NEVER enable it in production.
+            ********************************************************************************"""
+            .formatted(HttpRequestResponseLoggingInterceptor.LOGGER_NAME);
+
     /**
      * Creates a RestClient specifically configured for Shopware API communication.
      * Features:
@@ -72,7 +86,7 @@ public class AppServerHttpAutoConfiguration {
                         });
 
         if (properties.isHttpRequestResponseLoggingEnabled()) {
-            LOGGER.info("Enabling HTTP request/response logging for Shopware API calls");
+            LOGGER.warn(HTTP_LOGGING_ENABLED_WARNING);
             builder.requestInterceptor(new HttpRequestResponseLoggingInterceptor());
         } else {
             LOGGER.debug("HTTP request/response logging is disabled");

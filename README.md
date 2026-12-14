@@ -236,7 +236,7 @@ app-server:
 |---------------------------------------------|---------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `ssl-only`                                  | `true`  | When enabled, rejects shop URLs that don't use HTTPS. Shopware Cloud always uses HTTPS, so this protects against misconfigured on-premise installations or man-in-the-middle attacks. Disable only for local development. |
 | `map-localhost-ip-to-localhost-domain-name` | `false` | Maps `127.0.0.1` to `localhost` in incoming requests. Required for local development because Shopware sends the IP while your app expects the hostname.                                                                   |
-| `http-request-response-logging-enabled`     | `false` | Logs full HTTP request/response bodies for outgoing Admin API calls. Useful for debugging but verbose—don't enable in production.                                                                                         |
+| `http-request-response-logging-enabled`     | `false` | Logs full HTTP requests/responses for outgoing Admin API calls, **including secrets** (client secret, access tokens). For debugging only—never enable in production.                                                      |
 | `database.user-migrations`                  | `false` | Controls how Liquibase migrations run. See [Database Migrations](#database-migrations) for details.                                                                                                                       |
 
 ### Development Settings
@@ -705,7 +705,8 @@ To replace it, define your own `RestClient` bean named `shopwareRestClient`.
 
 Request/response logging is enabled with `app-server.http-request-response-logging-enabled: true` and logs at DEBUG
 level to the `AdminApiHTTPClient` logger. It logs complete requests and responses, including the client secret and the
-access token of the OAuth token request, so never enable it in production.
+access token of the OAuth token request and the `Authorization` headers, so never enable it in production. 
+With the option disabled, no secrets are logged.
 
 ## Examples
 

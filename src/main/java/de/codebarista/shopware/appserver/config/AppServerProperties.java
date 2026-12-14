@@ -10,7 +10,9 @@ public class AppServerProperties {
 
     /**
      * Enable HTTP request/response logging for debugging purposes.
-     * When enabled, all HTTP requests to Shopware APIs will be logged.
+     * When enabled, all HTTP requests to Shopware APIs and their responses will be logged in plain text,
+     * <b>including secrets</b> (client secret, access tokens, {@code Authorization} headers).
+     * A warning is logged on startup. Never enable this in production.
      */
     private boolean httpRequestResponseLoggingEnabled = false;
 

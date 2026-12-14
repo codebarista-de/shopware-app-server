@@ -25,9 +25,28 @@ public class AdminApiHttpLoggingEnabledTest extends AdminApiHttpClientTest {
                 .containsExactly("Request", "Response", "Request", "Response");
     }
 
+    @Test
+    void logsSecretsWhenLoggingIsEnabled() {
+        String shopId = givenShop();
+        shopware.stub("POST", "/api/notification", StubResponse.empty(204));
+
+        adminApi.pushInfoMessage(app, shopId, "hello");
+
+        // the logging is meant for debugging, so it must log the complete traffic including the secrets
+        assertThat(httpLog.list).extracting(AdminApiHttpClientTest::render)
+                .anyMatch(line -> line.contains(CLIENT_SECRET))
+                .anyMatch(line -> line.contains(ACCESS_TOKEN));
+    }
+
     @Override
     @Test
     void doesNotLogHttpTrafficWhenLoggingIsDisabled() {
+        // not applicable, logging is enabled in this test class
+    }
+
+    @Override
+    @Test
+    void doesNotLogSecretsWhenLoggingIsDisabled() {
         // not applicable, logging is enabled in this test class
     }
 }

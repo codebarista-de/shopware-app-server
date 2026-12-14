@@ -2,6 +2,7 @@ package de.codebarista.shopware.appserver;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.classic.spi.IThrowableProxy;
 import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import de.codebarista.shopware.appserver.exception.ShopwareAccessException;
@@ -68,6 +69,10 @@ public class AdminApiHttpClientTest {
     ShopManagementService shopManagementService;
 
     ListAppender<ILoggingEvent> httpLog;
+    /**
+     * Captures the log events of all loggers.
+     */
+    ListAppender<ILoggingEvent> allLogs;
 
     public record Manufacturer(@JsonProperty("id") String id, @JsonProperty("name") String name) {
     }
@@ -96,11 +101,30 @@ public class AdminApiHttpClientTest {
         httpLog = new ListAppender<>();
         httpLog.start();
         ((Logger) LoggerFactory.getLogger(HTTP_LOGGER_NAME)).addAppender(httpLog);
+        allLogs = new ListAppender<>();
+        allLogs.start();
+        ((Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME)).addAppender(allLogs);
     }
 
     @AfterEach
     void tearDown() {
         ((Logger) LoggerFactory.getLogger(HTTP_LOGGER_NAME)).detachAppender(httpLog);
+        ((Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME)).detachAppender(allLogs);
+    }
+
+    /**
+     * Renders everything of a log event that may end up in a log: the message, the key value pairs and the
+     * messages of the exception and its causes.
+     */
+    static String render(ILoggingEvent event) {
+        var sb = new StringBuilder(event.getFormattedMessage());
+        if (event.getKeyValuePairs() != null) {
+            event.getKeyValuePairs().forEach(kv -> sb.append(' ').append(kv.key).append('=').append(kv.value));
+        }
+        for (IThrowableProxy t = event.getThrowableProxy(); t != null; t = t.getCause()) {
+            sb.append(' ').append(t.getMessage());
+        }
+        return sb.toString();
     }
 
     /**
@@ -276,5 +300,21 @@ public class AdminApiHttpClientTest {
                 .as("app-server.http-request-response-logging-enabled is false, nothing must be logged " +
                         "(the token request contains the client secret)")
                 .isEmpty();
+    }
+
+    @Test
+    void doesNotLogSecretsWhenLoggingIsDisabled() {
+        String shopId = givenShop();
+        shopware.stub("POST", "/api/notification", StubResponse.empty(204));
+        shopware.stub("POST", "/api/_action/sync", StubResponse.json(500, "{\"errors\":[]}"));
+
+        adminApi.pushInfoMessage(app, shopId, "hello");
+        assertThatThrownBy(() -> adminApi.sync(app, shopId, Map.of()))
+                .isInstanceOf(RestClientResponseException.class);
+
+        assertThat(allLogs.list).extracting(AdminApiHttpClientTest::render)
+                .as("app-server.http-request-response-logging-enabled is false, no logger must log secrets")
+                .noneMatch(line -> line.contains(CLIENT_SECRET))
+                .noneMatch(line -> line.contains(ACCESS_TOKEN));
     }
 }
