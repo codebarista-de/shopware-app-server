@@ -1,6 +1,6 @@
 package de.codebarista.shopware.appserver;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import de.codebarista.shopware.appserver.exception.InvalidTokenException;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntity;
 import de.codebarista.shopware.appserver.service.ShopManagementService;
@@ -31,7 +31,7 @@ public class TokenServiceErrorTest {
     @BeforeEach
     public void setup() {
         shopManagementService = mock(ShopManagementService.class);
-        SignatureService signatureService = new SignatureService(new ObjectMapper());
+        SignatureService signatureService = new SignatureService(JsonMapper.builder().build());
         tokenService = new TokenServiceImpl(shopManagementService, signatureService);
         testApp = new TestAppA();
     }

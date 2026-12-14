@@ -3,7 +3,7 @@ package de.codebarista.shopware.appserver;
 import de.codebarista.shopware.appserver.service.dto.search.SearchQuery;
 import de.codebarista.shopware.appserver.service.dto.search.SearchResult;
 import de.codebarista.shopware.appserver.service.dto.sync.SyncResult;
-import jakarta.annotation.Nonnull;
+import org.jspecify.annotations.NonNull;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.util.List;
@@ -79,12 +79,12 @@ public interface AdminApi {
      * @param <T>                java type of the entity
      * @return a list of all entity instances that match the query
      */
-    @Nonnull <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType, String shopwareLanguageId);
+    @NonNull <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType, String shopwareLanguageId);
 
     /**
      * Like {@link AdminApi#search(ShopwareApp, String, String, SearchQuery, Class, String)} but {@code shopwareLanguageId} set to {@code null}
      */
-    @Nonnull default <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType) {
+    @NonNull default <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType) {
         return search(app, shopId, entityName, query, responseType, null);
     }
 
@@ -101,7 +101,7 @@ public interface AdminApi {
      * @param <T>           type of the response class
      * @return deserialized json response
      */
-    @Nonnull <T> T script(ShopwareApp app, String shopId, String hookName, Object requestBody, Class<T> responseClass);
+    @NonNull <T> T script(ShopwareApp app, String shopId, String hookName, Object requestBody, Class<T> responseClass);
 
     /**
      * Executes a sync operation against the Shopware Admin API.
@@ -113,7 +113,7 @@ public interface AdminApi {
      * @param requestBody the sync payload containing operations to perform
      * @return the sync result indicating success or failure
      */
-    @Nonnull
+    @NonNull
     SyncResult sync(ShopwareApp app, String shopId, Object requestBody);
 
     /**
@@ -128,7 +128,7 @@ public interface AdminApi {
      * @param <T>           the type of the response
      * @return the deserialized sync response
      */
-    @Nonnull <T> T sync(ShopwareApp app, String shopId, Object requestBody, Class<T> responseClass);
+    @NonNull <T> T sync(ShopwareApp app, String shopId, Object requestBody, Class<T> responseClass);
 
     /**
      * Creates a UriComponentsBuilder pre-configured with the shop's base URL.

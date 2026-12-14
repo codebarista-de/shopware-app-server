@@ -3,8 +3,8 @@ package de.codebarista.shopware.appserver;
 import de.codebarista.shopware.appserver.api.dto.action.ActionRequestDto;
 import de.codebarista.shopware.appserver.api.dto.action.ActionResponseDto;
 import de.codebarista.shopware.appserver.api.dto.event.ShopwareEventDto;
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Locale;
 
@@ -23,7 +23,7 @@ public interface ShopwareApp {
      *
      * @return a subdomain (e.g. "upload-app")
      */
-    @Nonnull
+    @NonNull
     String getAppKey();
 
     /**
@@ -31,7 +31,7 @@ public interface ShopwareApp {
      *
      * @return the app secret
      */
-    @Nonnull
+    @NonNull
     String getAppSecret();
 
     /**
@@ -40,7 +40,7 @@ public interface ShopwareApp {
      *
      * @return the app name
      */
-    @Nonnull
+    @NonNull
     String getAppName();
 
     /**
@@ -105,7 +105,7 @@ public interface ShopwareApp {
      * @param shopId         the ID of the shop assigned by shopware
      * @param internalShopId the ID which identifies the shop in this app-backend service instance
      */
-    void onRegisterShop(@Nonnull String shopHost, @Nonnull String shopId, long internalShopId);
+    void onRegisterShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId);
 
     /**
      * Invoked when a shop that is already registered is registered again.
@@ -116,7 +116,7 @@ public interface ShopwareApp {
      * @param shopId         the ID of the shop assigned by shopware
      * @param internalShopId the ID which identifies the shop in this app-backend service instance
      */
-    void onReRegisterShop(@Nonnull String shopHost, @Nonnull String shopId, long internalShopId);
+    void onReRegisterShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId);
 
     /**
      * Invoked when a shop is deleted from the app backend.
@@ -126,7 +126,7 @@ public interface ShopwareApp {
      * @param shopId         the ID of the shop assigned by shopware
      * @param internalShopId the ID which identifies the shop in this app-backend service instance
      */
-    void onDeleteShop(@Nonnull String shopHost, @Nonnull String shopId, long internalShopId);
+    void onDeleteShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId);
 
     /**
      * Method that is invoked when an Event from a Webhook is triggered, to which the App is subscribed in the manifest.xml.
@@ -139,7 +139,7 @@ public interface ShopwareApp {
      * @param userLocale         the locale of the user who triggered the event, if available
      * @param shopwareLanguageId the Shopware language ID for the context in which the event occurred
      */
-    void onEvent(@Nonnull ShopwareEventDto event, long internalShopId, @Nullable Locale userLocale, @Nullable String shopwareLanguageId);
+    void onEvent(@NonNull ShopwareEventDto event, long internalShopId, @Nullable Locale userLocale, @Nullable String shopwareLanguageId);
 
     /**
      * Method that is invoked when an Action, that is defined in the App's manifest.xml, is triggered.
@@ -155,5 +155,5 @@ public interface ShopwareApp {
      * @return a response to the Action or {@code null}, if action handling is disabled.
      */
     @Nullable
-    ActionResponseDto<?> onAction(@Nonnull ActionRequestDto action, long internalShopId, @Nullable Locale userLocale, @Nullable String shopwareLanguageId);
+    ActionResponseDto<?> onAction(@NonNull ActionRequestDto action, long internalShopId, @Nullable Locale userLocale, @Nullable String shopwareLanguageId);
 }

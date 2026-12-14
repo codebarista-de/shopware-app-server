@@ -1,10 +1,10 @@
 package de.codebarista.shopware.appserver.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
 import de.codebarista.shopware.appserver.exception.SignatureInitializationException;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -42,7 +42,7 @@ public class SignatureService {
         this.objectMapper = objectMapper;
     }
 
-    public SignedResponse serializeAndCalculateSignature(@Nonnull Object data, @Nonnull String secret) {
+    public SignedResponse serializeAndCalculateSignature(@NonNull Object data, @NonNull String secret) {
         //noinspection ConstantValue
         if (data == null || secret == null) {
             throw new IllegalArgumentException("Data or secret cannot be null");
@@ -51,12 +51,12 @@ public class SignatureService {
             String response = objectMapper.writeValueAsString(data);
             String signature = calculateSignature(response, secret);
             return new SignedResponse(response, signature);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalArgumentException(String.format("Could not calculate signature: %s", e.getMessage()), e);
         }
     }
 
-    public String calculateSignature(@Nonnull String data, @Nonnull String secret) {
+    public String calculateSignature(@NonNull String data, @NonNull String secret) {
         //noinspection ConstantValue
         if (data == null || secret == null) {
             throw new IllegalArgumentException("Data or secret cannot be null");

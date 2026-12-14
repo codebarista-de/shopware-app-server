@@ -4,7 +4,7 @@ import de.codebarista.shopware.appserver.ShopwareApp;
 import de.codebarista.shopware.appserver.TokenService;
 import de.codebarista.shopware.appserver.exception.InvalidTokenException;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntity;
-import jakarta.annotation.Nonnull;
+import org.jspecify.annotations.NonNull;
 
 import java.time.Duration;
 
@@ -31,7 +31,7 @@ public class TokenServiceImpl implements TokenService {
     }
 
     @Override
-    public String generateAppToken(@Nonnull ShopwareApp app, @Nonnull String shopId) {
+    public String generateAppToken(@NonNull ShopwareApp app, @NonNull String shopId) {
         //noinspection ConstantValue
         if (shopId == null || app == null) {
             throw new InvalidTokenException("Data or secret to sign cannot be null");
@@ -79,7 +79,7 @@ public class TokenServiceImpl implements TokenService {
     }
 
     @Override
-    public boolean isTokenExpired(@Nonnull String token) {
+    public boolean isTokenExpired(@NonNull String token) {
         if (token.length() < TOKEN_TIME_LENGTH) {
             return true; // Invalid token format, consider expired
         }

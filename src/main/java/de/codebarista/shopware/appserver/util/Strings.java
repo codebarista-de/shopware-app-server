@@ -1,6 +1,6 @@
 package de.codebarista.shopware.appserver.util;
 
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Utility class for common string operations.

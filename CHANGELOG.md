@@ -2,6 +2,39 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.0.0] - Unreleased
+
+### Changed
+
+- **Breaking:** Requires Spring Boot 4 (Spring Framework 7, Spring Security 7, Hibernate 7, Liquibase 5).
+  Use version 1.x for Spring Boot 3.
+- **Breaking:** Requires Java 21 or later (was Java 17)
+- **Breaking:** Uses Jackson 3 (`tools.jackson.*`), the default JSON library of Spring Boot 4.
+  `ShopwareAppLifecycleDataDto.payload()` is now a `tools.jackson.databind.JsonNode` and `SignatureService`
+  takes a `tools.jackson.databind.ObjectMapper`. Jackson annotations (`com.fasterxml.jackson.annotation.*`) are unchanged.
+- Depends on `spring-boot-starter-webmvc`, `spring-boot-starter-restclient` and `spring-boot-starter-liquibase`,
+  following the modularization of Spring Boot 4
+- `commons-logging` is no longer excluded, it is the logging bridge of Spring Framework 7
+- **Breaking:** `RestClient` replaces the `RestTemplate` (deprecated for removal in Spring Framework 7.1).
+  The `shopwareRestTemplate` bean is replaced by the `RestClient` bean `shopwareRestClient`, and the constructors of
+  `AdminApiService` and `ShopwareAccessTokenClientService` take a `RestClient`. The `AdminApi` interface is unchanged.
+- **Breaking:** `AdminApiService.getForObject(URI, HttpHeaders, Class)` and
+  `AdminApiService.postForObject(URI, HttpHeaders, Object, Class)` take the headers (and the request body) directly
+  instead of an `HttpEntity`
+- Exception messages for missing response bodies no longer contain the request headers (which included the access token)
+
+### Fixed
+
+- `app-server.http-request-response-logging-enabled` had no effect: the `AdminApiService` constructor always added the
+  logging interceptor to the shared HTTP client, so requests and responses were logged whenever the `AdminApiHTTPClient`
+  logger was at DEBUG level, including the client secret and access token of the OAuth token request
+
+### Removed
+
+- **Breaking:** `spring-boot-starter-webflux` is no longer a dependency. The library never used it, but it added
+  the reactive stack (Reactor, Netty) to every application. If your application uses `WebClient`, add
+  `spring-boot-starter-webclient` (or `spring-boot-starter-webflux` for `Mono`/`Flux` only) to your own dependencies.
+
 ## [1.1.0] - 2026-02-24
 
 ### Added
@@ -31,6 +64,7 @@ All notable changes to this project will be documented in this file.
 - Liquibase database migrations
 - Spring Boot auto-configuration
 
+[2.0.0]: https://github.com/codebarista-de/shopware-app-server/releases/tag/v2.0.0
 [1.1.0]: https://github.com/codebarista-de/shopware-app-server/releases/tag/v1.1.0
 [1.0.1]: https://github.com/codebarista-de/shopware-app-server/releases/tag/v1.0.1
 [1.0.0]: https://github.com/codebarista-de/shopware-app-server/releases/tag/v1.0.0

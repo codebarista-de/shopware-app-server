@@ -6,8 +6,8 @@ import de.codebarista.shopware.appserver.ShopwareApp;
 import de.codebarista.shopware.appserver.api.dto.action.ActionRequestDto;
 import de.codebarista.shopware.appserver.api.dto.action.ActionResponseDto;
 import de.codebarista.shopware.appserver.api.dto.event.ShopwareEventDto;
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -56,7 +56,7 @@ public class MyShopwareBackend implements ShopwareApp {
     }
 
     @Override
-    public void onRegisterShop(@Nonnull String shopHost, @Nonnull String shopId, long internalShopId) {
+    public void onRegisterShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId) {
         log.info("Shop registered: {} (ID: {})", shopHost, shopId);
 
         // Example: Create a system message when a shop registers
@@ -70,23 +70,23 @@ public class MyShopwareBackend implements ShopwareApp {
     }
 
     @Override
-    public void onReRegisterShop(@Nonnull String shopHost, @Nonnull String shopId, long internalShopId) {
+    public void onReRegisterShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId) {
 
     }
 
     @Override
-    public void onDeleteShop(@Nonnull String shopHost, @Nonnull String shopId, long internalShopId) {
+    public void onDeleteShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId) {
 
     }
 
     @Override
-    public void onEvent(@Nonnull ShopwareEventDto event, long internalShopId, @Nullable Locale userLocale, @Nullable String shopwareLanguageId) {
+    public void onEvent(@NonNull ShopwareEventDto event, long internalShopId, @Nullable Locale userLocale, @Nullable String shopwareLanguageId) {
 
     }
 
-    @Nonnull
+    @NonNull
     @Override
-    public ActionResponseDto<?> onAction(@Nonnull ActionRequestDto action, long internalShopId, @Nullable Locale userLocale, @Nullable String shopwareLanguageId) {
+    public ActionResponseDto<?> onAction(@NonNull ActionRequestDto action, long internalShopId, @Nullable Locale userLocale, @Nullable String shopwareLanguageId) {
         return null;
     }
 }
