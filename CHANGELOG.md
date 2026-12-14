@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [2.0.0] - Unreleased
 
+### Added
+
+- allow searching admin api entities by versionId
+
 ### Changed
 
 - **Breaking:** Requires Spring Boot 4 (Spring Framework 7, Spring Security 7, Hibernate 7, Liquibase 5).
@@ -22,6 +26,10 @@ All notable changes to this project will be documented in this file.
   `AdminApiService.postForObject(URI, HttpHeaders, Object, Class)` take the headers (and the request body) directly
   instead of an `HttpEntity`
 - Exception messages for missing response bodies no longer contain the request headers (which included the access token)
+- **Breaking:** `AdminApi.search` takes an `AdminApiContext` instead of a `shopwareLanguageId`. The overloads
+  `search(app, shopId, entityName, query, responseType, String shopwareLanguageId)` and
+  `search(app, shopId, entityName, query, responseType)` are removed, the context is now required.
+  The same applies to `AdminApiService.postSearch`.
 
 ### Fixed
 

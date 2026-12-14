@@ -1,6 +1,7 @@
 package de.codebarista.shopware.appserver.service;
 
 import de.codebarista.shopware.appserver.AdminApi;
+import de.codebarista.shopware.appserver.AdminApiContext;
 import de.codebarista.shopware.appserver.ShopwareApp;
 import de.codebarista.shopware.appserver.config.AppServerProperties;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntity;
@@ -62,12 +63,12 @@ public class AdminApiService implements AdminApi {
                               String entityName,
                               SearchQuery query,
                               Class<? extends SearchResult<T>> responseType,
-                              String shopwareLanguageId) {
+                                       AdminApiContext context) {
         List<T> results = new ArrayList<>();
         query.limit(pageSize);
         for (int currentPageNum = 1; ; currentPageNum++) {
             query.page(currentPageNum);
-            SearchResult<T> page = postSearch(app, shopId, query, entityName, responseType, shopwareLanguageId);
+            SearchResult<T> page = postSearch(app, shopId, query, entityName, responseType, context);
             results.addAll(page.data());
             if (page.data().isEmpty() || page.total() < pageSize) {
                 break;
@@ -76,18 +77,27 @@ public class AdminApiService implements AdminApi {
         return results;
     }
 
+    @Override
+    public <T> @NonNull List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query,
+            Class<? extends SearchResult<T>> responseType) {
+        return search(app, shopId, entityName, query, responseType, AdminApiContext.empty());
+    }
+
     public <T> SearchResult<T> postSearch(ShopwareApp app,
                                           String shopId,
                                           SearchQuery searchQuery,
                                           String entityName,
                                           Class<? extends SearchResult<T>> responseType,
-                                          String shopwareLanguageId) {
+                                          AdminApiContext context) {
         var headers = getTokenAndSetAuthorizationHeader(app, shopId);
         headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
         // set this header to get a response from Shopware where all data is included in top DTO
         headers.add(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
-        if (shopwareLanguageId != null) {
-            headers.add("sw-language-id", shopwareLanguageId);
+        if (context.languageId() != null) {
+            headers.add("sw-language-id", context.languageId());
+        }
+        if (context.versionId() != null) {
+            headers.add("sw-version-id", context.versionId());
         }
 
         // Replace underscores with dashes to prevent common API lookup failures.

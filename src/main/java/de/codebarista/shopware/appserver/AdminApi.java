@@ -66,27 +66,18 @@ public interface AdminApi {
     /**
      * Searches all instances of an entity that match the query
      *
-     * @param app                the app that implements the endpoint
-     * @param shopId             the shop whose admin api is called
-     * @param entityName         the name of the entity whose instances are searched.
-     * @param query              the search criteria
-     * @param responseType       java type of the search result
-     * @param shopwareLanguageId ID of the language in which the Admin-API is queried. If an entity has translated fields,
-     *                           they will be populated with the values of this language.
-     *                           You can use TranslatedField from the Shopware Model project
-     *                           (de.codebarista.shopware.model.extension.TranslatedField) to get the translated
-     *                           property value.
-     * @param <T>                java type of the entity
+     * @param app          the app that implements the endpoint
+     * @param shopId       the shop whose admin api is called
+     * @param entityName   the name of the entity whose instances are searched.
+     * @param query        the search criteria
+     * @param responseType java type of the search result
+     * @param context      the language of translated fields and the entity version the Admin API is queried in
+     * @param <T>          java type of the entity
      * @return a list of all entity instances that match the query
      */
-    @NonNull <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType, String shopwareLanguageId);
+    @NonNull <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType, AdminApiContext context);
 
-    /**
-     * Like {@link AdminApi#search(ShopwareApp, String, String, SearchQuery, Class, String)} but {@code shopwareLanguageId} set to {@code null}
-     */
-    @NonNull default <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType) {
-        return search(app, shopId, entityName, query, responseType, null);
-    }
+    @NonNull <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType);
 
     /**
      * Calls an Admin API endpoint implemented by a custom endpoint app script
