@@ -59,10 +59,10 @@ public class AdminApiService implements AdminApi {
     }
 
     @NonNull public <T> List<T> search(ShopwareApp app,
-                                       String shopId,
-                                       String entityName,
-                                       SearchQuery query,
-                                       Class<? extends SearchResult<T>> responseType,
+                              String shopId,
+                              String entityName,
+                              SearchQuery query,
+                              Class<? extends SearchResult<T>> responseType,
                                        AdminApiContext context) {
         List<T> results = new ArrayList<>();
         query.limit(pageSize);
