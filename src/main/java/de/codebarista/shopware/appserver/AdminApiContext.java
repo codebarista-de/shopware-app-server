@@ -11,6 +11,10 @@ import org.jspecify.annotations.Nullable;
  * @param versionId  ID of the entity version to read, or {@code null} for the live version.
  */
 public record AdminApiContext(@Nullable String languageId, @Nullable String versionId) {
+    public static AdminApiContext empty() {
+        return new AdminApiContext(null, null);
+    }
+
     public static AdminApiContext languageId(@Nullable String languageId) {
         return new AdminApiContext(languageId, null);
     }

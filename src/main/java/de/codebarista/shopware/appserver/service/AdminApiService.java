@@ -77,6 +77,12 @@ public class AdminApiService implements AdminApi {
         return results;
     }
 
+    @Override
+    public <T> @NonNull List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query,
+            Class<? extends SearchResult<T>> responseType) {
+        return search(app, shopId, entityName, query, responseType, AdminApiContext.empty());
+    }
+
     public <T> SearchResult<T> postSearch(ShopwareApp app,
                                           String shopId,
                                           SearchQuery searchQuery,

@@ -77,6 +77,8 @@ public interface AdminApi {
      */
     @NonNull <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType, AdminApiContext context);
 
+    @NonNull <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query, Class<? extends SearchResult<T>> responseType);
+
     /**
      * Calls an Admin API endpoint implemented by a custom endpoint app script
      * <p>

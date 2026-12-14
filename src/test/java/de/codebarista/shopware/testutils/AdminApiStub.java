@@ -47,6 +47,13 @@ public class AdminApiStub implements AdminApi {
     }
 
     @Override
+    @NonNull
+    public <T> List<T> search(ShopwareApp app, String shopId, String entityName, SearchQuery query,
+            Class<? extends SearchResult<T>> responseType) {
+        return List.of();
+    }
+
+    @Override
     @NonNull public <T> T script(ShopwareApp app, String shopId, String hookName, Object requestBody, Class<T> responseClass) {
         return responseClass.cast(scriptResult);
     }

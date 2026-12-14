@@ -6,8 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- `AdminApiContext`: the language of translated fields and the entity version an Admin API request is executed in,
-  which allows searching Admin API entities by versionId
+- allow searching admin api entities by versionId
 
 ### Changed
 
