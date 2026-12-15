@@ -13,8 +13,18 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 
+/**
+ * Logs complete requests and responses of the Shopware API calls at DEBUG level, <b>including secrets</b>
+ * (client secret, access tokens, {@code Authorization} headers). Only registered if
+ * {@code app-server.http-request-response-logging-enabled} is {@code true}.
+ */
 public class HttpRequestResponseLoggingInterceptor implements ClientHttpRequestInterceptor {
-    private static final Logger logger = LoggerFactory.getLogger("AdminApiHTTPClient");
+    /**
+     * Name of the logger the requests and responses are logged to.
+     */
+    public static final String LOGGER_NAME = "AdminApiHTTPClient";
+
+    private static final Logger logger = LoggerFactory.getLogger(LOGGER_NAME);
 
     @Override
     public @NonNull ClientHttpResponse intercept(@NonNull HttpRequest request,
