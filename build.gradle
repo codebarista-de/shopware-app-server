@@ -19,10 +19,11 @@ repositories {
     mavenCentral()
 }
 
-dependencyManagement {
-    imports {
-        mavenBom 'org.springframework.boot:spring-boot-dependencies:4.2.0'
-    }
+// The Spring Boot BOM matching the plugin version is imported automatically by io.spring.dependency-management.
+// It resolves the versionless dependencies below, but is only written to the POM, not to the Gradle Module Metadata.
+// Publish the POM only, so Gradle consumers resolve the versions from it as well.
+tasks.withType(GenerateModuleMetadata).configureEach {
+    enabled = false
 }
 
 dependencies {
