@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-15
 
 ### Added
 
@@ -19,6 +19,7 @@ All notable changes to this project will be documented in this file.
 - Depends on `spring-boot-starter-webmvc`, `spring-boot-starter-restclient` and `spring-boot-starter-liquibase`,
   following the modularization of Spring Boot 4
 - `commons-logging` is no longer excluded, it is the logging bridge of Spring Framework 7
+- Gradle Module Metadata is no longer published.
 - **Breaking:** `RestClient` replaces the `RestTemplate` (deprecated for removal in Spring Framework 7.1).
   The `shopwareRestTemplate` bean is replaced by the `RestClient` bean `shopwareRestClient`, and the constructors of
   `AdminApiService` and `ShopwareAccessTokenClientService` take a `RestClient`. The `AdminApi` interface is unchanged.

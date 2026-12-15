@@ -67,7 +67,7 @@ requests to your code.
 ## Prerequisites
 
 - Java 21 or later
-- Spring Boot 4.x (use version 1.x of this library for Spring Boot 3.x)
+- Spring Boot 4.2 or later (use version 1.x of this library for Spring Boot 3.x)
 - Gradle 8.14+ or Maven
 
 ### Add the app-server as a dependency:
@@ -89,6 +89,22 @@ dependencies {
     <artifactId>shopware-app-server</artifactId>
     <version>2.0.0</version>
 </dependency>
+```
+
+### Dependency versions
+
+The App Server brings Spring Boot starters, `sqlite-jdbc` and `hibernate-community-dialects` with it, using the versions
+of Spring Boot 4.2.0. The Spring Boot version of your application takes precedence if you use the Spring Boot parent
+POM or BOM (Maven), or the `io.spring.dependency-management` plugin (Gradle).
+
+With Gradle's `platform(...)`, the higher version wins. To use a lower version of a single dependency, declare it strictly:
+
+```groovy
+dependencies {
+    implementation('org.xerial:sqlite-jdbc') {
+        version { strictly '3.50.3.0' }
+    }
+}
 ```
 
 ## Quick Start
