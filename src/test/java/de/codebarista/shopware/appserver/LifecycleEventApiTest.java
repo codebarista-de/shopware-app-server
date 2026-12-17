@@ -6,26 +6,43 @@ import de.codebarista.shopware.appserver.api.dto.event.ShopwareEventSourceDto;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntity;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntityRepository;
 import de.codebarista.shopware.testutils.TestAppA;
+import de.codebarista.shopware.testutils.TestHelper;
 import de.codebarista.shopware.testutils.WebServerTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 @WebServerTest
 public class LifecycleEventApiTest {
     private static final String HOST_HEADER_VALUE = TestAppA.APP_KEY + ".app-backend.de";
     private static final String URL_DELETED = "/shopware/api/v1/lifecycle/deleted";
+    private static final String URL_LIFECYCLE = "/shopware/api/v1/lifecycle/";
+    // shop ID, host, secret and internal ID of insert_testshop_for_testapp_a.sql
+    private static final String SHOP_ID = "test1234";
+    private static final String SHOP_HOST = "myshopurl.test";
+    private static final String SHOP_SECRET = "qwertzuiopasdfghjklyxcvbnm0123456789";
+    private static final long INTERNAL_SHOP_ID = 1234L;
     @Autowired
     private WebTestClient webTestClient;
     @Autowired
     private ShopwareShopEntityRepository shopwareShopEntityRepository;
+    @MockitoSpyBean
+    private TestAppA testAppA;
 
     @Test
     @Sql("/insert_testshop_for_testapp_a.sql")
@@ -66,6 +83,84 @@ public class LifecycleEventApiTest {
 
         var shop = checkAndReturnShopEntity(shopId, shopHost);
         assertThat(shop).isNotNull();
+    }
+
+    @Test
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void activatedCallsOnAppActivated() {
+        postLifecycleEvent("activated", SHOP_ID, SHOP_SECRET)
+                .expectStatus().isNoContent();
+
+        verify(testAppA).onAppActivated(SHOP_HOST, SHOP_ID, INTERNAL_SHOP_ID);
+    }
+
+    @Test
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void deactivatedCallsOnAppDeactivated() {
+        postLifecycleEvent("deactivated", SHOP_ID, SHOP_SECRET)
+                .expectStatus().isNoContent();
+
+        verify(testAppA).onAppDeactivated(SHOP_HOST, SHOP_ID, INTERNAL_SHOP_ID);
+    }
+
+    @Test
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void updatedCallsOnAppUpdatedWithNewAppVersion() {
+        postLifecycleEvent("updated", SHOP_ID, SHOP_SECRET)
+                .expectStatus().isNoContent();
+
+        verify(testAppA).onAppUpdated(SHOP_HOST, SHOP_ID, INTERNAL_SHOP_ID, "0.0.2");
+    }
+
+    @Test
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void deletedCallsOnDeleteShop() {
+        postLifecycleEvent("deleted", SHOP_ID, SHOP_SECRET)
+                .expectStatus().isNoContent();
+
+        verify(testAppA).onDeleteShop(SHOP_HOST, SHOP_ID, INTERNAL_SHOP_ID);
+        assertThat(shopwareShopEntityRepository.findAll()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"activated", "deactivated", "updated", "deleted"})
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void lifecycleEventForUnknownShopIsUnauthorized(String lifecycleEvent) {
+        postLifecycleEvent(lifecycleEvent, "unknown-shop", SHOP_SECRET)
+                .expectStatus().isUnauthorized();
+
+        verify(testAppA, never()).onAppActivated(anyString(), anyString(), anyLong());
+        verify(testAppA, never()).onAppDeactivated(anyString(), anyString(), anyLong());
+        verify(testAppA, never()).onAppUpdated(anyString(), anyString(), anyLong(), anyString());
+        verify(testAppA, never()).onDeleteShop(anyString(), anyString(), anyLong());
+        assertThat(shopwareShopEntityRepository.findAll()).hasSize(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"activated", "deactivated", "updated"})
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void lifecycleEventWithInvalidSignatureIsUnauthorized(String lifecycleEvent) {
+        postLifecycleEvent(lifecycleEvent, SHOP_ID, "wrong-secret")
+                .expectStatus().isUnauthorized();
+
+        verify(testAppA, never()).onAppActivated(anyString(), anyString(), anyLong());
+        verify(testAppA, never()).onAppDeactivated(anyString(), anyString(), anyLong());
+        verify(testAppA, never()).onAppUpdated(anyString(), anyString(), anyLong(), anyString());
+    }
+
+    private WebTestClient.ResponseSpec postLifecycleEvent(String lifecycleEvent, String shopId, String shopSecret) {
+        // use hardcoded JSON value to prevent test failures after dependency upgrades due to changes in the property serialization order
+        String body = String.format(
+                "{\"timestamp\":\"1702212669\",\"data\":{\"payload\":[],\"event\":\"app.%s\"},\"source\":{\"appVersion\":\"0.0.2\",\"shopId\":\"%s\",\"eventId\":\"e4ent1d\",\"url\":\"http://myshopurl.test\"}}",
+                lifecycleEvent, shopId);
+        byte[] bodyBytes = body.getBytes(StandardCharsets.UTF_8);
+        return webTestClient.post()
+                .uri(URL_LIFECYCLE + lifecycleEvent)
+                .header(HttpHeaders.HOST, HOST_HEADER_VALUE)
+                .header("shopware-shop-signature", TestHelper.hmac256(bodyBytes, shopSecret))
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue(bodyBytes)
+                .exchange();
     }
 
     private ShopwareEventDto buildDeletedEventDto(String shopUrl, String shopId) {
