@@ -536,6 +536,54 @@ void notifyTest() {
 }
 ```
 
+### Flow Builder Events
+
+Your backend can trigger custom events that merchants use as triggers in the Shopware Flow Builder, e.g. to send an
+email. Declare the events in `Resources/flow.xml` of your app:
+
+```xml
+
+<flow-extensions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                 xsi:noNamespaceSchemaLocation="https://raw.githubusercontent.com/shopware/shopware/trunk/src/Core/Framework/App/Flow/Schema/flow-1.0.xsd">
+    <flow-events>
+        <flow-event>
+            <name>my_app.thing_created</name>
+            <aware>orderAware</aware>
+            <aware>mailAware</aware>
+        </flow-event>
+    </flow-events>
+</flow-extensions>
+```
+
+Shopware looks up the event with your app's permissions, so request read access to `app_flow_event`:
+
+```xml
+
+<permissions>
+    <read>app_flow_event</read>
+</permissions>
+```
+
+Then use the `AdminApi` to trigger the event:
+
+```java
+adminApi.triggerFlowEvent(myApp, shopId, "my_app.thing_created", Map.of(
+        "orderId", orderId,
+        "thingNumber", "T-1001"));
+```
+
+- Every top-level key of the payload becomes a variable in the flow, e.g. `{{ thingNumber }}` in mail templates. Values
+  keep their JSON type: numbers, booleans, lists and nested objects work in Twig.
+- Some keys make Shopware load data for the declared `aware` interfaces: with `orderAware`, `orderId` loads the order
+  as `{{ order }}`. With `mailAware`, the order's customer becomes the mail recipient.
+- Merchants' flows reference events by name, so don't rename an event once it is released.
+- The events appear in the trigger list when merchants add a new flow, grouped by the name segments
+  (`my_app` > `thing_created`). Translate the segments with admin snippets under `sw-flow-app.triggers-app.<camelCase>`,
+  e.g. `sw-flow-app.triggers-app.thingCreated`, in `Resources/app/administration/snippet/{locale}.json`.
+
+See Shopware's [Add custom trigger](https://developer.shopware.com/docs/guides/plugins/apps/flow-builder/add-custom-trigger.html)
+for more information.
+
 ## App Backend Security
 
 Only the endpoints called by Shopware are secured by the app server.
