@@ -289,10 +289,9 @@ public class AdminApiHttpClientTest {
                 "{\"message\":\"The trigger `my_app.thing_created`successfully dispatched!\"}"));
 
         adminApi.triggerFlowEvent(app, shopId, "my_app.thing_created", Map.of("orderId", "order-id-123"),
-                AdminApiContext.languageId("language-id-123").withCurrencyId("currency-id-123")
-                        .withVersionId("version-id-123"));
+                AdminApiContext.languageId("language-id-123").withCurrencyId("currency-id-123"));
 
-        var request = shopware.requests("POST", path).get(0);
+        var request = shopware.requests("POST", path).getFirst();
         assertThat(request.header("sw-language-id")).isEqualTo("language-id-123");
         assertThat(request.header("sw-currency-id")).isEqualTo("currency-id-123");
         // Flows run on the live data

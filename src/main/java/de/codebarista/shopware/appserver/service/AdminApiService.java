@@ -187,8 +187,7 @@ public class AdminApiService implements AdminApi {
                 .toUri();
         var headers = getTokenAndSetAuthorizationHeader(app, shopId);
         headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
-        // The flows are not versioned: an event runs on the live data
-        addContextHeaders(headers, context.withVersionId(null));
+        addContextHeaders(headers, context);
         postForObject(url, headers, payload, JsonNode.class);
     }
 

@@ -66,7 +66,8 @@ public interface AdminApi {
      * @param shopId    the Shopware shop ID
      * @param eventName the event name as declared in the {@code flow.xml}, e.g. {@code my_app.thing_created}
      * @param payload   the event data, serialized to JSON
-     * @param context   the language and currency the flows run in; the version is ignored
+     * @param context   the language and currency the flows run in. <b>Do not set the version:</b>
+     *                  Flows are not versioned, events run on the live data
      * @throws org.springframework.web.client.RestClientException if Shopware answers with a non-2xx status,
      *                                                            e.g. if the event is not declared or the
      *                                                            permission is missing
