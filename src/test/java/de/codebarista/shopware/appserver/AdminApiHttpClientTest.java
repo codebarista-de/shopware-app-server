@@ -28,6 +28,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.time.OffsetDateTime;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -248,6 +249,44 @@ public class AdminApiHttpClientTest {
         assertThatThrownBy(() -> adminApi.script(app, shopId, "my-hook", Map.of(), ScriptResponse.class))
                 .isInstanceOf(RestClientException.class)
                 .hasMessageContaining("Missing response body");
+    }
+
+    @Test
+    void triggerFlowEventPostsPayloadToTriggerEventEndpoint() {
+        String shopId = givenShop();
+        String path = "/api/_action/trigger-event/my_app.thing_created";
+        shopware.stub("POST", path, StubResponse.json(200,
+                "{\"message\":\"The trigger `my_app.thing_created`successfully dispatched!\"}"));
+        var payload = new LinkedHashMap<String, Object>();
+        payload.put("orderId", "order-id-123");
+        payload.put("thingNumber", "T-1001");
+        payload.put("quantity", 3);
+        payload.put("express", true);
+        payload.put("tags", List.of("a", "b"));
+        payload.put("customer", Map.of("name", "Jane"));
+
+        adminApi.triggerFlowEvent(app, shopId, "my_app.thing_created", payload);
+
+        var requests = shopware.requests("POST", path);
+        assertThat(requests).hasSize(1);
+        var request = requests.get(0);
+        assertThat(request.header("Authorization")).isEqualTo("Bearer " + ACCESS_TOKEN);
+        assertThat(request.header("Content-Type")).startsWith("application/json");
+        assertThat(request.header("Accept")).isEqualTo("application/json");
+        assertThat(request.body()).isEqualTo("{\"orderId\":\"order-id-123\",\"thingNumber\":\"T-1001\"," +
+                "\"quantity\":3,\"express\":true,\"tags\":[\"a\",\"b\"],\"customer\":{\"name\":\"Jane\"}}");
+    }
+
+    @Test
+    void triggerFlowEventRaisesAnErrorIfShopwareRejectsTheEvent() {
+        String shopId = givenShop();
+        // Shopware answers like this if the event is not declared or app_flow_event cannot be read
+        shopware.stub("POST", "/api/_action/trigger-event/my_app.unknown", StubResponse.json(404,
+                "{\"errors\":[{\"status\":\"404\",\"code\":\"FRAMEWORK__APP_FLOW_EVENT_NOT_FOUND\"}]}"));
+
+        assertThatThrownBy(() -> adminApi.triggerFlowEvent(app, shopId, "my_app.unknown", Map.of()))
+                .isInstanceOfSatisfying(RestClientResponseException.class,
+                        e -> assertThat(e.getStatusCode().value()).isEqualTo(404));
     }
 
     @Test
