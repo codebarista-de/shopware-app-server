@@ -35,7 +35,8 @@ public class AdminApiStub implements AdminApi {
     }
 
     @Override
-    public void triggerFlowEvent(ShopwareApp app, String shopId, String eventName, Object payload) {
+    public void triggerFlowEvent(ShopwareApp app, String shopId, String eventName, Object payload,
+                                 AdminApiContext context) {
 
     }
 

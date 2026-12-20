@@ -55,16 +55,23 @@ public interface AdminApi {
     /**
      * Triggers a Flow Builder event that the app declares in its Resources/flow.xml.
      * Shopware passes the payload unchanged to the flows.
+     * <p>
+     * The flows run in the language and currency of the context. A mail sent by a flow is rendered with the mail
+     * template's translation of that language, so pass the language of the entity the event is about, e.g. the
+     * order's language and currency for an order. With an empty context the flows run in the shop's default language
+     * and currency. Since Shopware 6.7.16 a flow's mail is not sent at all if the sales channel it is sent for does
+     * not offer the currency of the context.
      *
      * @param app       the app that declares the event
      * @param shopId    the Shopware shop ID
      * @param eventName the event name as declared in the {@code flow.xml}, e.g. {@code my_app.thing_created}
      * @param payload   the event data, serialized to JSON
+     * @param context   the language and currency the flows run in; the version is ignored
      * @throws org.springframework.web.client.RestClientException if Shopware answers with a non-2xx status,
      *                                                            e.g. if the event is not declared or the
      *                                                            permission is missing
      */
-    void triggerFlowEvent(ShopwareApp app, String shopId, String eventName, Object payload);
+    void triggerFlowEvent(ShopwareApp app, String shopId, String eventName, Object payload, AdminApiContext context);
 
     /**
      * Posts (creates) a new entity instance to the Shopware Admin API.

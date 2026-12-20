@@ -206,13 +206,15 @@ public class AdminApiHttpClientTest {
                 "{\"total\":2,\"data\":[{\"id\":\"m1\",\"name\":\"Acme\"},{\"id\":\"m2\",\"name\":\"Globex\"}]}"));
 
         List<Manufacturer> result = adminApi.search(app, shopId, "product_manufacturer", new SearchQuery(),
-                ManufacturerSearchResult.class, AdminApiContext.languageId("language-id-123"));
+                ManufacturerSearchResult.class,
+                AdminApiContext.languageId("language-id-123").withCurrencyId("currency-id-123"));
 
         assertThat(result).containsExactly(new Manufacturer("m1", "Acme"), new Manufacturer("m2", "Globex"));
         var request = shopware.requests("POST", "/api/search/product-manufacturer").get(0);
         assertThat(request.header("Authorization")).isEqualTo("Bearer " + ACCESS_TOKEN);
         assertThat(request.header("Accept")).isEqualTo("application/json");
         assertThat(request.header("sw-language-id")).isEqualTo("language-id-123");
+        assertThat(request.header("sw-currency-id")).isEqualTo("currency-id-123");
         assertThat(request.body()).contains("\"limit\":100").contains("\"page\":1");
     }
 
@@ -265,7 +267,7 @@ public class AdminApiHttpClientTest {
         payload.put("tags", List.of("a", "b"));
         payload.put("customer", Map.of("name", "Jane"));
 
-        adminApi.triggerFlowEvent(app, shopId, "my_app.thing_created", payload);
+        adminApi.triggerFlowEvent(app, shopId, "my_app.thing_created", payload, AdminApiContext.empty());
 
         var requests = shopware.requests("POST", path);
         assertThat(requests).hasSize(1);
@@ -275,6 +277,26 @@ public class AdminApiHttpClientTest {
         assertThat(request.header("Accept")).isEqualTo("application/json");
         assertThat(request.body()).isEqualTo("{\"orderId\":\"order-id-123\",\"thingNumber\":\"T-1001\"," +
                 "\"quantity\":3,\"express\":true,\"tags\":[\"a\",\"b\"],\"customer\":{\"name\":\"Jane\"}}");
+        assertThat(request.header("sw-language-id")).isNull();
+        assertThat(request.header("sw-currency-id")).isNull();
+    }
+
+    @Test
+    void triggerFlowEventRunsTheFlowsInTheLanguageAndCurrencyOfTheContext() {
+        String shopId = givenShop();
+        String path = "/api/_action/trigger-event/my_app.thing_created";
+        shopware.stub("POST", path, StubResponse.json(200,
+                "{\"message\":\"The trigger `my_app.thing_created`successfully dispatched!\"}"));
+
+        adminApi.triggerFlowEvent(app, shopId, "my_app.thing_created", Map.of("orderId", "order-id-123"),
+                AdminApiContext.languageId("language-id-123").withCurrencyId("currency-id-123")
+                        .withVersionId("version-id-123"));
+
+        var request = shopware.requests("POST", path).get(0);
+        assertThat(request.header("sw-language-id")).isEqualTo("language-id-123");
+        assertThat(request.header("sw-currency-id")).isEqualTo("currency-id-123");
+        // Flows run on the live data
+        assertThat(request.header("sw-version-id")).isNull();
     }
 
     @Test
@@ -284,7 +306,8 @@ public class AdminApiHttpClientTest {
         shopware.stub("POST", "/api/_action/trigger-event/my_app.unknown", StubResponse.json(404,
                 "{\"errors\":[{\"status\":\"404\",\"code\":\"FRAMEWORK__APP_FLOW_EVENT_NOT_FOUND\"}]}"));
 
-        assertThatThrownBy(() -> adminApi.triggerFlowEvent(app, shopId, "my_app.unknown", Map.of()))
+        assertThatThrownBy(() -> adminApi.triggerFlowEvent(app, shopId, "my_app.unknown", Map.of(),
+                AdminApiContext.empty()))
                 .isInstanceOfSatisfying(RestClientResponseException.class,
                         e -> assertThat(e.getStatusCode().value()).isEqualTo(404));
     }
