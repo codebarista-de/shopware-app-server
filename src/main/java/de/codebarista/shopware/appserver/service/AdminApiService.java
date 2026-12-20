@@ -98,8 +98,8 @@ public class AdminApiService implements AdminApi {
      * @param entityName   the entity name; underscores are replaced with dashes, so {@code order_line_item} and
      *                     {@code order-line-item} both work
      * @param responseType the class of the search result
-     * @param context      the language and version ID sent as {@code sw-language-id} and {@code sw-version-id} headers,
-     *                     if set
+     * @param context      the language, version and currency ID sent as {@code sw-language-id}, {@code sw-version-id}
+     *                     and {@code sw-currency-id} headers, if set
      * @param <T>          java type of the entity
      * @return the page of the search result
      * @throws de.codebarista.shopware.appserver.exception.NoSuchShopException if the shop is unknown to the app
@@ -115,12 +115,7 @@ public class AdminApiService implements AdminApi {
         headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
         // set this header to get a response from Shopware where all data is included in top DTO
         headers.add(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE);
-        if (context.languageId() != null) {
-            headers.add("sw-language-id", context.languageId());
-        }
-        if (context.versionId() != null) {
-            headers.add("sw-version-id", context.versionId());
-        }
+        addContextHeaders(headers, context);
 
         // Replace underscores with dashes to prevent common API lookup failures.
         // When developers copy entity names from Shopware code (which uses
@@ -184,14 +179,32 @@ public class AdminApiService implements AdminApi {
     }
 
     @Override
-    public void triggerFlowEvent(ShopwareApp app, String shopId, String eventName, Object payload) {
+    public void triggerFlowEvent(ShopwareApp app, String shopId, String eventName, Object payload,
+                                 @NonNull AdminApiContext context) {
         var url = getShopUrlBuilder(app, shopId)
                 .pathSegment("api", "_action", "trigger-event", "{eventName}")
                 .buildAndExpand(Map.of("eventName", eventName))
                 .toUri();
         var headers = getTokenAndSetAuthorizationHeader(app, shopId);
         headers.add(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE);
+        addContextHeaders(headers, context);
         postForObject(url, headers, payload, JsonNode.class);
+    }
+
+    /**
+     * Adds the {@code sw-language-id}, {@code sw-version-id} and {@code sw-currency-id} headers for the values of the
+     * context that are set.
+     */
+    private static void addContextHeaders(HttpHeaders headers, AdminApiContext context) {
+        if (context.languageId() != null) {
+            headers.add("sw-language-id", context.languageId());
+        }
+        if (context.versionId() != null) {
+            headers.add("sw-version-id", context.versionId());
+        }
+        if (context.currencyId() != null) {
+            headers.add("sw-currency-id", context.currencyId());
+        }
     }
 
     @Override

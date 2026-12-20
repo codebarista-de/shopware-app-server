@@ -555,12 +555,14 @@ email. Declare the events in `Resources/flow.xml` of your app:
 </flow-extensions>
 ```
 
-Shopware looks up the event with your app's permissions, so request read access to `app_flow_event`:
+Shopware looks up the event with your app's permissions, so request read access to `app_flow_event`.
+Since Shopware 6.7.16, triggering an event also requires the `flow:dispatch` permission:
 
 ```xml
 
 <permissions>
     <read>app_flow_event</read>
+    <permission>flow:dispatch</permission>
 </permissions>
 ```
 
@@ -568,9 +570,15 @@ Then use the `AdminApi` to trigger the event:
 
 ```java
 adminApi.triggerFlowEvent(myApp, shopId, "my_app.thing_created", Map.of(
-        "orderId", orderId,
-        "thingNumber", "T-1001"));
+                "orderId", orderId,
+                "thingNumber", "T-1001"),
+        AdminApiContext.languageId(order.getLanguageId()).withCurrencyId(order.getCurrencyId()));
 ```
+
+The flows run in the language and currency of the `AdminApiContext`, so pass those of the entity the event is about,
+e.g. of the order. A mail sent by a flow is rendered with the template's translation of that language. With
+`AdminApiContext.empty()` the flows run in the shop's default language and currency, and since Shopware 6.7.16 a flow's
+mail is not sent at all if the sales channel does not offer the shop's default currency.
 
 - Every top-level key of the payload becomes a variable in the flow, e.g. `{{ thingNumber }}` in mail templates. Values
   keep their JSON type: numbers, booleans, lists and nested objects work in Twig.

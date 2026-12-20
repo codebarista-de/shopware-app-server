@@ -6,10 +6,9 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 
-- allow searching admin api entities by versionId
-- `ShopwareApp` lifecycle hooks `onAppActivated()`, `onAppDeactivated()` and `onAppUpdated()`, called by the
-  lifecycle endpoints. They have empty default implementations (closes #9).
-- Admin api method `triggerFlowEvent` to trigger Shopware flow events
+- allow searching admin api entities by versionId.
+- `ShopwareApp` lifecycle hooks `onAppActivated()`, `onAppDeactivated()` and `onAppUpdated()`.
+- Admin api method `triggerFlowEvent` to trigger Shopware flow events.
 
 ### Changed
 
