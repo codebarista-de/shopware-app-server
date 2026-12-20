@@ -189,20 +189,19 @@ yourself—it's handled by the `ShopwareSignatureVerificationFilter`.
 Lifecycle events notify your backend when the app is activated, deactivated, updated, or deleted in a shop.
 These events are opt-in—Shopware only sends them if you register for them in your manifest.
 
-> **Note:** Currently, only the `deleted` event has built-in handling (removes the shop from the database).
-> The other events are received and **logged only!**
-> See [GitHub Issue](https://github.com/codebarista-de/shopware-app-server/issues/9).
-> 
-> **Workaround:** Lifecycle events are standard webhook events you can subscribe to. 
-> Route them to the `/shopware/api/v1/event` endpoint (see Events section above) and handle them there.
+Each event calls a method of your `ShopwareApp` implementation. All methods except `onDeleteShop()` have an empty
+default implementation, so you only override the ones you need.
+Shopware sends lifecycle events synchronously and waits for the response, so these methods must return quickly:
+run Admin API calls or other long-running work asynchronously.
+Events for shops that are not registered are answered with `401 Unauthorized` and do not call your app.
 
 You need to define the URLs listed below in your manifest to use the app-server's Lifecycle controller.
 
 | Endpoint                                      | Description                                                                                                                                                        |
 |-----------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `POST /shopware/api/v1/lifecycle/activated`   | Called when the shop admin activates your app                                                                                                                      |
-| `POST /shopware/api/v1/lifecycle/deactivated` | Called when the shop admin deactivates your app                                                                                                                    |
-| `POST /shopware/api/v1/lifecycle/updated`     | Called when your app is updated to a new version                                                                                                                   |
+| `POST /shopware/api/v1/lifecycle/activated`   | Called when your app is activated in a shop, including right after installation. Calls the `onAppActivated()` method of your `ShopwareApp` implementation. |
+| `POST /shopware/api/v1/lifecycle/deactivated` | Called when the shop admin deactivates your app. Calls the `onAppDeactivated()` method of your `ShopwareApp` implementation. |
+| `POST /shopware/api/v1/lifecycle/updated`     | Called when your app is updated to a new version. Calls the `onAppUpdated()` method of your `ShopwareApp` implementation with the new app version. |
 | `POST /shopware/api/v1/lifecycle/deleted`     | Called when your app is uninstalled from a shop. Removes the shop from the database. Calls the `onDeleteShop()` method of your `ShopwareApp` implementation before deletion. |
 
 See the Shopware documentation for more details:

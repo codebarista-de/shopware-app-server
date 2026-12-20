@@ -129,6 +129,59 @@ public interface ShopwareApp {
     void onDeleteShop(@NonNull String shopHost, @NonNull String shopId, long internalShopId);
 
     /**
+     * Invoked when the app is activated in a registered shop, including the activation right after installation.
+     * Requires the {@code app.activated} webhook in the manifest.xml, pointing to
+     * {@code /shopware/api/v1/lifecycle/activated}.
+     * <p>
+     * Shopware sends this event synchronously and waits for the response while activating the app.
+     * Implementations must return quickly; run Admin API calls or other long-running work asynchronously.
+     * <p>
+     * Does nothing by default.
+     *
+     * @param shopHost       the host name of the shop (usually a domain)
+     * @param shopId         the ID of the shop assigned by shopware
+     * @param internalShopId the ID which identifies the shop in this app-backend service instance
+     */
+    default void onAppActivated(@NonNull String shopHost, @NonNull String shopId, long internalShopId) {
+    }
+
+    /**
+     * Invoked when the app is deactivated in a registered shop.
+     * Requires the {@code app.deactivated} webhook in the manifest.xml, pointing to
+     * {@code /shopware/api/v1/lifecycle/deactivated}.
+     * <p>
+     * Shopware sends this event synchronously and waits for the response while deactivating the app.
+     * Implementations must return quickly. Note that the app's Admin API access may already be revoked.
+     * <p>
+     * Does nothing by default.
+     *
+     * @param shopHost       the host name of the shop (usually a domain)
+     * @param shopId         the ID of the shop assigned by shopware
+     * @param internalShopId the ID which identifies the shop in this app-backend service instance
+     */
+    default void onAppDeactivated(@NonNull String shopHost, @NonNull String shopId, long internalShopId) {
+    }
+
+    /**
+     * Invoked when the app is updated to a new version in a registered shop.
+     * Requires the {@code app.updated} webhook in the manifest.xml, pointing to
+     * {@code /shopware/api/v1/lifecycle/updated}.
+     * <p>
+     * Shopware sends this event synchronously and waits for the response while updating the app.
+     * Implementations must return quickly; run Admin API calls or other long-running work asynchronously.
+     * <p>
+     * Does nothing by default.
+     *
+     * @param shopHost       the host name of the shop (usually a domain)
+     * @param shopId         the ID of the shop assigned by shopware
+     * @param internalShopId the ID which identifies the shop in this app-backend service instance
+     * @param appVersion     the new version of the app (the version in the app's manifest.xml)
+     */
+    default void onAppUpdated(@NonNull String shopHost, @NonNull String shopId, long internalShopId,
+                              @NonNull String appVersion) {
+    }
+
+    /**
      * Method that is invoked when an Event from a Webhook is triggered, to which the App is subscribed in the manifest.xml.
      * <p>
      * Define webhooks in your manifest.xml to receive notifications about Shopware events.

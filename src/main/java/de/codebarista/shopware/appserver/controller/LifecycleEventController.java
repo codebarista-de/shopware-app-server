@@ -1,5 +1,6 @@
 package de.codebarista.shopware.appserver.controller;
 
+import de.codebarista.shopware.appserver.ShopwareApp;
 import de.codebarista.shopware.appserver.api.dto.lifecycle.ShopwareAppLifecycleEventDto;
 import de.codebarista.shopware.appserver.service.AppLookupService;
 import de.codebarista.shopware.appserver.service.ShopManagementService;
@@ -13,7 +14,12 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-
+/**
+ * Receives the app lifecycle webhooks ({@code app.activated}, {@code app.deactivated}, {@code app.updated},
+ * {@code app.deleted}) and passes them to the {@link ShopwareApp}.
+ * <p>
+ * Shopware sends lifecycle webhooks synchronously but ignores the response status.
+ */
 @RestController
 @RequestMapping("/shopware/api/v1/lifecycle")
 public class LifecycleEventController {
@@ -32,9 +38,11 @@ public class LifecycleEventController {
             @RequestBody ShopwareAppLifecycleEventDto eventDto) {
         var app = appLookupService.getAppForHost(host);
         var source = eventDto.source();
+        var shop = shopManagementService.getShopByIdOrThrow(app, source.shopId());
         // the event is triggered by the updated app, it sends us the new version
         LOGGER.info("App {} updated to version {}. URL: {}, ID: {}",
-                app, eventDto.source().appVersion(), source.shopUrl(), source.shopId());
+                app, source.appVersion(), source.shopUrl(), source.shopId());
+        app.onAppUpdated(shop.getShopHost(), shop.getShopId(), shop.getId(), source.appVersion());
         return ResponseEntity.noContent().build();
     }
 
@@ -55,7 +63,9 @@ public class LifecycleEventController {
             @RequestBody ShopwareAppLifecycleEventDto eventDto) {
         var app = appLookupService.getAppForHost(host);
         var source = eventDto.source();
+        var shop = shopManagementService.getShopByIdOrThrow(app, source.shopId());
         LOGGER.info("App {} activated. URL: {}, ID: {}", app, source.shopUrl(), source.shopId());
+        app.onAppActivated(shop.getShopHost(), shop.getShopId(), shop.getId());
         return ResponseEntity.noContent().build();
     }
 
@@ -65,7 +75,9 @@ public class LifecycleEventController {
             @RequestBody ShopwareAppLifecycleEventDto eventDto) {
         var app = appLookupService.getAppForHost(host);
         var source = eventDto.source();
+        var shop = shopManagementService.getShopByIdOrThrow(app, source.shopId());
         LOGGER.info("App {} deactivated. URL: {}, ID: {}", app, source.shopUrl(), source.shopId());
+        app.onAppDeactivated(shop.getShopHost(), shop.getShopId(), shop.getId());
         return ResponseEntity.noContent().build();
     }
 }
