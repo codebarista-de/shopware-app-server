@@ -53,6 +53,20 @@ public interface AdminApi {
     void pushErrorMessage(ShopwareApp app, String shopId, String message);
 
     /**
+     * Triggers a Flow Builder event that the app declares in its Resources/flow.xml.
+     * Shopware passes the payload unchanged to the flows.
+     *
+     * @param app       the app that declares the event
+     * @param shopId    the Shopware shop ID
+     * @param eventName the event name as declared in the {@code flow.xml}, e.g. {@code my_app.thing_created}
+     * @param payload   the event data, serialized to JSON
+     * @throws org.springframework.web.client.RestClientException if Shopware answers with a non-2xx status,
+     *                                                            e.g. if the event is not declared or the
+     *                                                            permission is missing
+     */
+    void triggerFlowEvent(ShopwareApp app, String shopId, String eventName, Object payload);
+
+    /**
      * Posts (creates) a new entity instance to the Shopware Admin API.
      *
      * @param app        the app making the request

@@ -35,6 +35,11 @@ public class AdminApiStub implements AdminApi {
     }
 
     @Override
+    public void triggerFlowEvent(ShopwareApp app, String shopId, String eventName, Object payload) {
+
+    }
+
+    @Override
     public <T> void postEntity(ShopwareApp app, String shopId, String entity, T requestDto) {
         throw new RuntimeException("Method 'postEntity' not implemented in stub");
     }
