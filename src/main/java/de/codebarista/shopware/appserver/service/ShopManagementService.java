@@ -79,7 +79,7 @@ public class ShopManagementService {
     }
 
     public boolean confirmShopRegistration(
-            @NonNull ShopwareApp app, @NonNull String shopId, @NonNull String shopUrl, @NonNull String apiKey, @NonNull String secretKey) {
+            @NonNull ShopwareApp app, @NonNull String shopId, @NonNull String shopUrl, @Nullable String apiKey, @Nullable String secretKey) {
         String shopHost = inferShopHost(shopUrl);
         return shopwareShopEntityRepository.findByAppKeyAndShopId(app.getAppKey(), shopId)
                 .map(shopEntity -> confirmRegistration(shopEntity, shopHost, apiKey, secretKey))
@@ -87,12 +87,21 @@ public class ShopManagementService {
     }
 
     private boolean confirmRegistration(ShopwareShopEntity shop, String confirmShopHost,
-                                        String apiKey, String secretKey) {
+                                        @Nullable String apiKey, @Nullable String secretKey) {
         if (shop.getPendingShopUrl() == null) {
             LOGGER.atWarn()
                 .setMessage("Shop confirmation received for shop {} ({}) without pending registration")
                 .addArgument(shop.getShopId())
                 .addArgument(shop.getShopHost())
+                .log();
+            return false;
+        }
+
+        if (apiKey == null || apiKey.isBlank()) {
+            LOGGER.atWarn()
+                .setMessage("Shop confirmation for shop {} ({}) rejected because the Admin API key is empty")
+                .addArgument(shop.getShopId())
+                .addArgument(confirmShopHost)
                 .log();
             return false;
         }
@@ -108,7 +117,18 @@ public class ShopManagementService {
             return false;
         }
 
+        // Shopware confirms with an empty secret key when it registers an app during an update, because the
+        // secret key is only available on installation. The confirmation must not be rejected in this case:
+        // Shopware would remove the app from the shop. Instead, the stored secret key is kept if possible.
         shop.confirmPendingRegistrationAndAddShopApiSecrets(apiKey, secretKey);
+        if (shop.getShopAdminApiSecretKey() == null) {
+            LOGGER.atWarn()
+                .setMessage("Shop {} ({}) was confirmed without an Admin API secret key. Admin API requests will fail " +
+                        "until the app secret is rotated in Shopware or the app is reinstalled.")
+                .addArgument(shop.getShopId())
+                .addArgument(confirmShopHost)
+                .log();
+        }
         shop.setShopHost(confirmShopHost);
         shopwareShopEntityRepository.save(shop);
         return true;

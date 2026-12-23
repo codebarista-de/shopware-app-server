@@ -7,6 +7,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
+
 import java.time.OffsetDateTime;
 
 @Entity
@@ -92,18 +95,33 @@ public class ShopwareShopEntity {
         this.shopSecret = "";
     }
 
-    public void confirmPendingRegistrationAndAddShopApiSecrets(String apiKey, String apiSecretKey) {
+    /**
+     * Activates the pending shop secret and URL and stores the Admin API credentials.
+     * <p>
+     * If the secret key is blank, the stored secret key is kept as long as it belongs to the same API key.
+     * Otherwise, the shop has no usable Admin API credentials afterwards and
+     * {@link #getShopAdminApiSecretKey()} returns {@code null}.
+     */
+    public void confirmPendingRegistrationAndAddShopApiSecrets(@NonNull String apiKey, @Nullable String apiSecretKey) {
         if (!hasPendingRegistration()) {
             throw new IllegalStateException("No pending registration that can be confirmed.");
         }
         registrationConfirmedAt = OffsetDateTime.now();
+        if (!isBlank(apiSecretKey)) {
+            shopAdminApiSecretKey = apiSecretKey;
+        } else if (!apiKey.equals(shopAdminApiKey) || isBlank(shopAdminApiSecretKey)) {
+            shopAdminApiSecretKey = null;
+        }
         shopAdminApiKey = apiKey;
-        shopAdminApiSecretKey = apiSecretKey;
         shopSecret = pendingShopSecret;
         shopRequestUrl = pendingShopUrl;
         pendingShopSecret = null;
         pendingShopUrl = null;
         registrationConfirmed = true;
+    }
+
+    private static boolean isBlank(@Nullable String value) {
+        return value == null || value.isBlank();
     }
 
     public void setPendingRegistration(String newSecret, String newShopUrl) {
@@ -222,9 +240,9 @@ public class ShopwareShopEntity {
     }
 
     /**
-     * Gets the {@link #shopAdminApiSecretKey}.
+     * Gets the {@link #shopAdminApiSecretKey}, or {@code null} if Shopware has not provided one.
      */
-    public String getShopAdminApiSecretKey() {
+    @Nullable public String getShopAdminApiSecretKey() {
         return shopAdminApiSecretKey;
     }
 

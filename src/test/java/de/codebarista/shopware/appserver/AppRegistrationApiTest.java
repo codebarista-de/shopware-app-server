@@ -12,6 +12,9 @@ import de.codebarista.shopware.testutils.TestAppB;
 import de.codebarista.shopware.testutils.TestHelper;
 import de.codebarista.shopware.testutils.WebServerTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -93,11 +96,17 @@ public class AppRegistrationApiTest {
     }
 
     public static WebTestClient.ResponseSpec requestConfirmRegistration(WebTestClient webTestClient, ShopwareApp app, String shopSecret, String shopId, String shopUrl) {
+        return requestConfirmRegistration(webTestClient, app, shopSecret, shopId, shopUrl, "apiKey", "secretKey");
+    }
+
+    public static WebTestClient.ResponseSpec requestConfirmRegistration(
+            WebTestClient webTestClient, ShopwareApp app, String shopSecret, String shopId, String shopUrl,
+            String apiKey, String secretKey) {
         try {
             byte[] body = JsonMapper.builder().build().writer().withDefaultPrettyPrinter().writeValueAsBytes(
                     new ShopwareAppConfirmationDto(
-                            "apiKey",
-                            "secretKey",
+                            apiKey,
+                            secretKey,
                             "1701363030",
                             shopUrl,
                             shopId
@@ -341,6 +350,95 @@ public class AppRegistrationApiTest {
         }
 
         assertThat(shopwareShopEntityRepository.count()).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", " "})
+    public void confirmationFailsWithBlankApiKeyAndCanBeRepeated(String blankApiKey) {
+        var app = new TestAppA();
+        String shopId = "shop-blank-api-key";
+        String shopUrl = "https://myshop.de";
+
+        String secret = registerShopForApp(webTestClient, app, shopId, shopUrl).getShopSecret();
+        requestConfirmRegistration(webTestClient, app, secret, shopId, shopUrl, blankApiKey, "secretKey")
+                .expectStatus().isUnauthorized();
+        assertThat(shopwareShopEntityRepository.findByAppKeyAndShopId(app.getAppKey(), shopId).orElseThrow()
+                .isRegistrationConfirmed()).isFalse();
+
+        // The registration is still pending, a valid confirmation succeeds
+        requestConfirmRegistration(webTestClient, app, secret, shopId, shopUrl)
+                .expectStatus().is2xxSuccessful();
+        assertCredentials(app, shopId, "apiKey", "secretKey");
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", " "})
+    public void firstConfirmationWithBlankSecretKeySucceedsWithoutApiSecret(String blankSecretKey) {
+        var app = new TestAppA();
+        String shopId = "shop-first-blank-secret";
+        String shopUrl = "https://myshop.de";
+
+        String secret = registerShopForApp(webTestClient, app, shopId, shopUrl).getShopSecret();
+        requestConfirmRegistration(webTestClient, app, secret, shopId, shopUrl, "apiKey", blankSecretKey)
+                .expectStatus().is2xxSuccessful();
+
+        assertCredentials(app, shopId, "apiKey", null);
+        requestLifecycleDeleted(webTestClient, app, secret, shopId, shopUrl)
+                .expectStatus().is2xxSuccessful();
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", " "})
+    public void reRegistrationWithBlankSecretKeyKeepsSecretKeyOfSameApiKey(String blankSecretKey) {
+        var app = new TestAppA();
+        String shopId = "shop-rereg-blank-secret";
+        String shopUrl = "https://myshop.de";
+
+        String oldSecret = registerShopForApp(webTestClient, app, shopId, shopUrl).getShopSecret();
+        requestConfirmRegistration(webTestClient, app, oldSecret, shopId, shopUrl)
+                .expectStatus().is2xxSuccessful();
+
+        String newSecret = registerShopForApp(webTestClient, app, shopId, shopUrl).getShopSecret();
+        requestConfirmRegistration(webTestClient, app, newSecret, shopId, shopUrl, "apiKey", blankSecretKey)
+                .expectStatus().is2xxSuccessful();
+
+        assertCredentials(app, shopId, "apiKey", "secretKey");
+        // The shop secret has been rotated
+        requestLifecycleDeleted(webTestClient, app, oldSecret, shopId, shopUrl)
+                .expectStatus().isUnauthorized();
+        requestLifecycleDeleted(webTestClient, app, newSecret, shopId, shopUrl)
+                .expectStatus().is2xxSuccessful();
+    }
+
+    @Test
+    public void reRegistrationWithBlankSecretKeyDropsSecretKeyOfOtherApiKey() {
+        var app = new TestAppA();
+        String shopId = "shop-rereg-other-api-key";
+        String shopUrl = "https://myshop.de";
+
+        String oldSecret = registerShopForApp(webTestClient, app, shopId, shopUrl).getShopSecret();
+        requestConfirmRegistration(webTestClient, app, oldSecret, shopId, shopUrl)
+                .expectStatus().is2xxSuccessful();
+
+        String newSecret = registerShopForApp(webTestClient, app, shopId, shopUrl).getShopSecret();
+        requestConfirmRegistration(webTestClient, app, newSecret, shopId, shopUrl, "newApiKey", "")
+                .expectStatus().is2xxSuccessful();
+        assertCredentials(app, shopId, "newApiKey", null);
+
+        // A later registration with a secret key restores the Admin API access
+        String repairedSecret = registerShopForApp(webTestClient, app, shopId, shopUrl).getShopSecret();
+        requestConfirmRegistration(webTestClient, app, repairedSecret, shopId, shopUrl, "newApiKey", "newSecretKey")
+                .expectStatus().is2xxSuccessful();
+        assertCredentials(app, shopId, "newApiKey", "newSecretKey");
+    }
+
+    private void assertCredentials(ShopwareApp app, String shopId, String apiKey, String secretKey) {
+        var shop = shopwareShopEntityRepository.findByAppKeyAndShopId(app.getAppKey(), shopId).orElseThrow();
+        assertThat(shop.getShopAdminApiKey()).isEqualTo(apiKey);
+        assertThat(shop.getShopAdminApiSecretKey()).isEqualTo(secretKey);
     }
 
     @Test

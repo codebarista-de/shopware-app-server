@@ -13,6 +13,11 @@ public class ShopwareAccessException extends ShopwareAppException {
         return new ShopwareAccessException("Could not get access token for shop " + shopId + " (" + shopUrl + ")");
     }
 
+    public static ShopwareAccessException missingCredentials(String shopId) {
+        return new ShopwareAccessException("No Admin API credentials for shop " + shopId
+                + ". Rotate the app secret in Shopware or reinstall the app.");
+    }
+
     public static ShopwareAccessException create(String shopId) {
         return new ShopwareAccessException("Could not get access token for shop " + shopId);
     }
