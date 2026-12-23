@@ -117,9 +117,10 @@ public class ShopManagementService {
             return false;
         }
 
-        // Shopware confirms with an empty secret key when it registers an app during an update, because the
-        // secret key is only available on installation. The confirmation must not be rejected in this case:
-        // Shopware would remove the app from the shop. Instead, the stored secret key is kept if possible.
+        // Regular app updates do not trigger a registration. But if Shopware has no app secret stored for the
+        // app, it registers the app during the update and confirms with an empty secret key, because the secret
+        // key is only available on installation. The confirmation must not be rejected in this case: Shopware
+        // would remove the app from the shop. Instead, the stored secret key is kept if possible.
         shop.confirmPendingRegistrationAndAddShopApiSecrets(apiKey, secretKey);
         if (shop.getShopAdminApiSecretKey() == null) {
             LOGGER.atWarn()
