@@ -7,6 +7,7 @@ import de.codebarista.shopware.appserver.exception.InvalidShopUrlException;
 import de.codebarista.shopware.appserver.exception.NoSuchShopException;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntity;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntityRepository;
+import de.codebarista.shopware.appserver.util.Strings;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -78,8 +79,17 @@ public class ShopManagementService {
         }
     }
 
+    /**
+     * Confirms a pending registration and stores the Admin API credentials.
+     * <p>
+     * If the secret key is blank, the stored secret key is kept as long as it belongs to the same API key.
+     * Otherwise, the registration is confirmed without usable Admin API credentials.
+     *
+     * @return false if the shop is unknown, has no pending registration, the API key is blank or the shop host
+     * does not match the pending registration
+     */
     public boolean confirmShopRegistration(
-            @NonNull ShopwareApp app, @NonNull String shopId, @NonNull String shopUrl, @NonNull String apiKey, @NonNull String secretKey) {
+            @NonNull ShopwareApp app, @NonNull String shopId, @NonNull String shopUrl, @Nullable String apiKey, @Nullable String secretKey) {
         String shopHost = inferShopHost(shopUrl);
         return shopwareShopEntityRepository.findByAppKeyAndShopId(app.getAppKey(), shopId)
                 .map(shopEntity -> confirmRegistration(shopEntity, shopHost, apiKey, secretKey))
@@ -87,12 +97,21 @@ public class ShopManagementService {
     }
 
     private boolean confirmRegistration(ShopwareShopEntity shop, String confirmShopHost,
-                                        String apiKey, String secretKey) {
+                                        @Nullable String apiKey, @Nullable String secretKey) {
         if (shop.getPendingShopUrl() == null) {
             LOGGER.atWarn()
                 .setMessage("Shop confirmation received for shop {} ({}) without pending registration")
                 .addArgument(shop.getShopId())
                 .addArgument(shop.getShopHost())
+                .log();
+            return false;
+        }
+
+        if (apiKey == null || apiKey.isBlank()) {
+            LOGGER.atWarn()
+                .setMessage("Shop confirmation for shop {} ({}) rejected because the Admin API key is empty")
+                .addArgument(shop.getShopId())
+                .addArgument(confirmShopHost)
                 .log();
             return false;
         }
@@ -108,7 +127,26 @@ public class ShopManagementService {
             return false;
         }
 
-        shop.confirmPendingRegistrationAndAddShopApiSecrets(apiKey, secretKey);
+        // Regular app updates do not trigger a registration. But if Shopware has no app secret stored for the
+        // app, it registers the app during the update and confirms with an empty secret key, because the secret
+        // key is only available on installation. The confirmation must not be rejected in this case: Shopware
+        // would remove the app from the shop. Instead, the stored secret key is kept if possible.
+        String newSecretKey = null;
+        if (Strings.isNotNullOrBlank(secretKey)) {
+            newSecretKey = secretKey;
+        } else if (apiKey.equals(shop.getShopAdminApiKey())) {
+            newSecretKey = Strings.valueOrDefault(shop.getShopAdminApiSecretKey(), null);
+        }
+        shop.confirmPendingRegistrationAndAddShopApiSecrets(apiKey, newSecretKey);
+
+        if (shop.getShopAdminApiSecretKey() == null) {
+            LOGGER.atWarn()
+                .setMessage("Shop {} ({}) was confirmed without an Admin API secret key. Admin API requests will fail " +
+                        "until the app secret is rotated in Shopware or the app is reinstalled.")
+                .addArgument(shop.getShopId())
+                .addArgument(confirmShopHost)
+                .log();
+        }
         shop.setShopHost(confirmShopHost);
         shopwareShopEntityRepository.save(shop);
         return true;

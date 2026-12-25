@@ -184,6 +184,17 @@ public class AdminApiHttpClientTest {
     }
 
     @Test
+    void missingSecretKeyFailsWithoutTokenRequest() {
+        String shopId = givenShop();
+        when(shopManagementService.getShopByIdOrThrow(app, shopId).getShopAdminApiSecretKey()).thenReturn(null);
+
+        assertThatThrownBy(() -> adminApi.pushInfoMessage(app, shopId, "hello"))
+                .isInstanceOf(ShopwareAccessException.class)
+                .hasMessageContaining("No Admin API credentials for shop " + shopId);
+        assertThat(shopware.requests("POST", TOKEN_PATH)).isEmpty();
+    }
+
+    @Test
     void pushMessageSendsNotificationAndAcceptsEmptyResponse() {
         String shopId = givenShop();
         shopware.stub("POST", "/api/notification", StubResponse.empty(204));

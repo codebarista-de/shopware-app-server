@@ -38,6 +38,11 @@ All notable changes to this project will be documented in this file.
 - `app-server.http-request-response-logging-enabled` had no effect: the `AdminApiService` constructor always added the
   logging interceptor to the shared HTTP client, so requests and responses were logged whenever the `AdminApiHTTPClient`
   logger was at DEBUG level, including the client secret and access token of the OAuth token request
+- A registration confirmation with an empty secret key no longer overwrites the stored Admin API secret key. Regular app
+  updates are not affected: Shopware only sends such a confirmation if it has no app secret stored for the app when the
+  app is updated, and therefore registers it again. If there is no stored secret key for the API key, the registration
+  is still confirmed, but Admin API requests fail with a descriptive `ShopwareAccessException`.
+- A registration confirmation with an empty API key is rejected
 
 ### Removed
 
