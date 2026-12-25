@@ -8,6 +8,7 @@ public class ShopwareAppConfirmationDto {
 
     /**
      * The secret key used to authenticate against the Shopware Admin API.
+     * May be empty if Shopware registers the app during an update.
      */
     private String secretKey;
 
