@@ -1,5 +1,7 @@
 package de.codebarista.shopware.appserver.api.dto.registration;
 
+import de.codebarista.shopware.appserver.util.Strings;
+
 public class ShopwareAppConfirmationDto {
     /**
      * The API key used to authenticate against the Shopware Admin API.
@@ -77,7 +79,7 @@ public class ShopwareAppConfirmationDto {
     public String toString() {
         return "ShopwareAppConfirmationDto{" +
                 "apiKey='" + apiKey + '\'' +
-                ", secretKey='" + secretKey + '\'' +
+                ", secretKey='" + (Strings.isNullOrBlank(secretKey) ? "" : "***") + '\'' +
                 ", timestamp='" + timestamp + '\'' +
                 ", shopUrl='" + shopUrl + '\'' +
                 ", shopId='" + shopId + '\'' +
