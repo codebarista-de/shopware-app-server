@@ -7,6 +7,7 @@ import de.codebarista.shopware.appserver.exception.InvalidShopUrlException;
 import de.codebarista.shopware.appserver.exception.NoSuchShopException;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntity;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntityRepository;
+import de.codebarista.shopware.appserver.util.Strings;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -78,6 +79,15 @@ public class ShopManagementService {
         }
     }
 
+    /**
+     * Confirms a pending registration and stores the Admin API credentials.
+     * <p>
+     * If the secret key is blank, the stored secret key is kept as long as it belongs to the same API key.
+     * Otherwise, the registration is confirmed without usable Admin API credentials.
+     *
+     * @return false if the shop is unknown, has no pending registration, the API key is blank or the shop host
+     * does not match the pending registration
+     */
     public boolean confirmShopRegistration(
             @NonNull ShopwareApp app, @NonNull String shopId, @NonNull String shopUrl, @Nullable String apiKey, @Nullable String secretKey) {
         String shopHost = inferShopHost(shopUrl);
@@ -121,7 +131,14 @@ public class ShopManagementService {
         // app, it registers the app during the update and confirms with an empty secret key, because the secret
         // key is only available on installation. The confirmation must not be rejected in this case: Shopware
         // would remove the app from the shop. Instead, the stored secret key is kept if possible.
-        shop.confirmPendingRegistrationAndAddShopApiSecrets(apiKey, secretKey);
+        String newSecretKey = null;
+        if (Strings.isNotNullOrBlank(secretKey)) {
+            newSecretKey = secretKey;
+        } else if (apiKey.equals(shop.getShopAdminApiKey())) {
+            newSecretKey = Strings.valueOrDefault(shop.getShopAdminApiSecretKey(), null);
+        }
+        shop.confirmPendingRegistrationAndAddShopApiSecrets(apiKey, newSecretKey);
+
         if (shop.getShopAdminApiSecretKey() == null) {
             LOGGER.atWarn()
                 .setMessage("Shop {} ({}) was confirmed without an Admin API secret key. Admin API requests will fail " +
