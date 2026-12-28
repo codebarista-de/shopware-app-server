@@ -127,10 +127,10 @@ public class ShopManagementService {
             return false;
         }
 
-        // Regular app updates do not trigger a registration. But if Shopware has no app secret stored for the
-        // app, it registers the app during the update and confirms with an empty secret key, because the secret
-        // key is only available on installation. The confirmation must not be rejected in this case: Shopware
-        // would remove the app from the shop. Instead, the stored secret key is kept if possible.
+        // The shop may send a blank secret key when it registers the app during an app update, which can happen
+        // in rare cases, where the app is installed but the shop has no shop secret stored for the app.
+        // The confirmation must not be rejected in this case: Shopware would remove the app from the shop along
+        // with all the app's user data. Instead, the stored secret key is kept if possible.
         String newSecretKey = null;
         if (Strings.isNotNullOrBlank(secretKey)) {
             newSecretKey = secretKey;
@@ -142,7 +142,7 @@ public class ShopManagementService {
         if (shop.getShopAdminApiSecretKey() == null) {
             LOGGER.atWarn()
                 .setMessage("Shop {} ({}) was confirmed without an Admin API secret key. Admin API requests will fail " +
-                        "until the app secret is rotated in Shopware or the app is reinstalled.")
+                        "until the shop admin rotates the shop secret or reinstalls the app.")
                 .addArgument(shop.getShopId())
                 .addArgument(confirmShopHost)
                 .log();
