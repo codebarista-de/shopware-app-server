@@ -30,4 +30,10 @@ public final class ApiConstants {
      * This is the UUID of the language entity in Shopware.
      */
     public static final String SHOPWARE_LANGUAGE_ID_HEADER = "sw-context-language";
+
+    /**
+     * HTTP header name containing the Shopware version of the shop.
+     * Example value: "6.7.5.1"
+     */
+    public static final String SHOPWARE_VERSION_HEADER = "sw-version";
 }
