@@ -6,6 +6,8 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.time.OffsetDateTime;
 
@@ -92,7 +94,17 @@ public class ShopwareShopEntity {
         this.shopSecret = "";
     }
 
-    public void confirmPendingRegistrationAndAddShopApiSecrets(String apiKey, String apiSecretKey) {
+    /**
+     * Activates the pending shop secret and URL and stores the Admin API credentials.
+     * <p>
+     * Both credentials overwrite the stored values. To keep the stored secret key, the caller has to pass it again.
+     *
+     * @param apiKey       the Admin API key
+     * @param apiSecretKey the Admin API secret key, or {@code null} if there is none. In this case, the shop has no
+     *                     usable Admin API credentials afterwards.
+     * @throws IllegalStateException if there is no pending registration
+     */
+    public void confirmPendingRegistrationAndAddShopApiSecrets(@NonNull String apiKey, @Nullable String apiSecretKey) {
         if (!hasPendingRegistration()) {
             throw new IllegalStateException("No pending registration that can be confirmed.");
         }
@@ -222,9 +234,9 @@ public class ShopwareShopEntity {
     }
 
     /**
-     * Gets the {@link #shopAdminApiSecretKey}.
+     * Gets the {@link #shopAdminApiSecretKey}, or {@code null} if Shopware has not provided one.
      */
-    public String getShopAdminApiSecretKey() {
+    @Nullable public String getShopAdminApiSecretKey() {
         return shopAdminApiSecretKey;
     }
 

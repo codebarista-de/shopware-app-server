@@ -55,8 +55,12 @@ public class ShopwareAccessTokenClientService {
     }
 
     private ShopwareAdminApiAccessTokenDto requestNewAccessToken(ShopwareShopEntity shop) {
-        var accessTokenRequest = new ShopwareAdminApiTokenRequest(
-                shop.getShopAdminApiKey(), shop.getShopAdminApiSecretKey());
+        String apiKey = shop.getShopAdminApiKey();
+        String secretKey = shop.getShopAdminApiSecretKey();
+        if (apiKey == null || apiKey.isBlank() || secretKey == null || secretKey.isBlank()) {
+            throw ShopwareAccessException.missingCredentials(shop.getShopId());
+        }
+        var accessTokenRequest = new ShopwareAdminApiTokenRequest(apiKey, secretKey);
 
         var urlBuilder = UriComponentsBuilder.fromUriString(shop.getShopRequestUrl());
         if (sslOnly) {

@@ -18,7 +18,7 @@ public class Strings {
      * @param string the string to check
      * @return true if the string is null or blank, false otherwise
      */
-    public static boolean isNullOrBlank(String string) {
+    public static boolean isNullOrBlank(@Nullable String string) {
         return string == null || string.isBlank();
     }
 
@@ -28,7 +28,7 @@ public class Strings {
      * @param string the string to check
      * @return true if the string has content, false if null or blank
      */
-    public static boolean isNotNullOrBlank(String string) {
+    public static boolean isNotNullOrBlank(@Nullable String string) {
         return !isNullOrBlank(string);
     }
 
