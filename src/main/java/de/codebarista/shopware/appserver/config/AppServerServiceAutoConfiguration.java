@@ -1,23 +1,25 @@
 package de.codebarista.shopware.appserver.config;
 
-import tools.jackson.databind.ObjectMapper;
 import de.codebarista.shopware.appserver.ShopwareApp;
+import de.codebarista.shopware.appserver.ShopwareShopInfoService;
 import de.codebarista.shopware.appserver.TokenService;
 import de.codebarista.shopware.appserver.model.ShopwareShopEntityRepository;
 import de.codebarista.shopware.appserver.service.AdminApiService;
 import de.codebarista.shopware.appserver.service.AppLookupService;
 import de.codebarista.shopware.appserver.service.ShopManagementService;
 import de.codebarista.shopware.appserver.service.ShopwareAccessTokenClientService;
+import de.codebarista.shopware.appserver.service.ShopwareShopInfoServiceImpl;
 import de.codebarista.shopware.appserver.service.SignatureService;
 import de.codebarista.shopware.appserver.service.TokenServiceImpl;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.web.client.RestClient;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 
@@ -146,5 +148,16 @@ public class AppServerServiceAutoConfiguration {
             SignatureService signatureService) {
         LOGGER.debug("Configuring TokenService");
         return new TokenServiceImpl(shopManagementService, signatureService);
+    }
+
+    /**
+     * TODO
+     * @return Configured ShopwareShopInfoService implementation
+     */
+    @Bean
+    @ConditionalOnMissingBean(ShopwareShopInfoService.class)
+    public ShopwareShopInfoService shopwareShopInfoService(ShopwareShopEntityRepository repository) {
+        LOGGER.debug("Configuring ShopwareShopInfoService");
+        return new ShopwareShopInfoServiceImpl(repository);
     }
 }

@@ -5,6 +5,7 @@ All notable changes to this project will be documented in this file.
 ## UNRELEASED
 
 - The installed app version and the Shopware version of a shop are now updated on app activation and update.
+- Adds a service to retrieve information about registered shops (`ShopwareShopInfoService`) 
 
 ## [2.0.0] - 2026-12-29
 

@@ -608,6 +608,10 @@ mail is not sent at all if the sales channel does not offer the shop's default c
 See Shopware's [Add custom trigger](https://developer.shopware.com/docs/guides/plugins/apps/flow-builder/add-custom-trigger.html)
 for more information.
 
+## ShopwareShopInfoService
+
+TODO: add ShopwareShopInfoService documentation
+
 ## App Backend Security
 
 Only the endpoints called by Shopware are secured by the app server.
