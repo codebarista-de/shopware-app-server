@@ -56,7 +56,7 @@ public class AppRegistrationController {
             @RequestParam("shop-id") String shopId,
             @RequestParam("shop-url") String shopUrl,
             @RequestParam String timestamp,
-            @Nullable @RequestHeader(value = "sw-version", required = false) String shopwareVersion // Shopware >= 6.4.1.0
+            @Nullable @RequestHeader(value = ApiConstants.SHOPWARE_VERSION_HEADER, required = false) String shopwareVersion // Shopware >= 6.4.1.0
     ) {
         if (shopId.isBlank() || shopUrl.isBlank() || timestamp.isBlank() || appSignature.isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();

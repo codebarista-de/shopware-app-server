@@ -123,6 +123,11 @@ public class ShopwareShopEntity {
         this.pendingShopUrl = newShopUrl;
     }
 
+    public void updateAppVersion(String appVersion) {
+        this.appVersionLastUpdatedAt = OffsetDateTime.now();
+        this.appVersion = appVersion;
+    }
+
     public void updateShopwareVersion(String shopwareVersion) {
         this.shopwareVersionLastUpdatedAt = OffsetDateTime.now();
         this.shopwareVersion = shopwareVersion;
@@ -248,9 +253,10 @@ public class ShopwareShopEntity {
     }
 
     /**
-     * Gets the {@link #appVersion}.
+     * Gets the version of the app installed in the shop, as of the last app activation or update.
+     * Null if neither has been received yet.
      */
-    public String getAppVersion() {
+    @Nullable public String getAppVersion() {
         return appVersion;
     }
 
@@ -262,9 +268,10 @@ public class ShopwareShopEntity {
     }
 
     /**
-     * Gets the {@link #shopwareVersion}.
+     * Gets the Shopware version of the shop, as of the last app registration, activation or update.
+     * The shop may have been updated since then. Null if the shop never sent its version.
      */
-    public String getShopwareVersion() {
+    @Nullable public String getShopwareVersion() {
         return shopwareVersion;
     }
 

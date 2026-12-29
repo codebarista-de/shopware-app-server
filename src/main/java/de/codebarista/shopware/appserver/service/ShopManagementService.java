@@ -43,7 +43,7 @@ public class ShopManagementService {
                                         @Nullable String shopwareVersion, boolean reRegistrationVerifiedWithShopSignature) {
         String shopHost = inferShopHost(shopUrl);
         ShopwareShopEntity shop = getShopById(app, shopId).orElse(new ShopwareShopEntity(app.getAppKey(), shopId));
-        if (shopwareVersion != null) {
+        if (Strings.isNotNullOrBlank(shopwareVersion)) {
             shop.updateShopwareVersion(shopwareVersion);
         }
         if (reRegistrationVerifiedWithShopSignature) {
@@ -63,6 +63,21 @@ public class ShopManagementService {
         }
 
         return secret;
+    }
+
+    /**
+     * Stores the version of the app installed in the shop and the Shopware version of the shop.
+     * A version that is null or blank is ignored.
+     */
+    public void updateVersions(@NonNull ShopwareShopEntity shop,
+                               @Nullable String appVersion, @Nullable String shopwareVersion) {
+        if (Strings.isNotNullOrBlank(appVersion)) {
+            shop.updateAppVersion(appVersion);
+        }
+        if (Strings.isNotNullOrBlank(shopwareVersion)) {
+            shop.updateShopwareVersion(shopwareVersion);
+        }
+        shopwareShopEntityRepository.save(shop);
     }
 
     private String inferShopHost(String shopUrl) {

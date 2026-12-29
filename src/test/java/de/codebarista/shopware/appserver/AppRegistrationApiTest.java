@@ -208,6 +208,22 @@ public class AppRegistrationApiTest {
     }
 
     @Test
+    public void reRegistrationWithBlankShopwareVersionKeepsStoredVersion() {
+        var app = new TestAppA();
+        String shopId = "shop-rereg-blank-version";
+        String shopUrl = "https://myshop.de";
+
+        var clientWithVersion = webTestClient.mutate().defaultHeader("sw-version", "6.7.5.1").build();
+        registerShopForApp(clientWithVersion, app, shopId, shopUrl);
+
+        var clientWithBlankVersion = webTestClient.mutate().defaultHeader("sw-version", "").build();
+        registerShopForApp(clientWithBlankVersion, app, shopId, shopUrl);
+
+        var shop = shopwareShopEntityRepository.findByAppKeyAndShopId(app.getAppKey(), shopId).orElseThrow();
+        assertThat(shop.getShopwareVersion()).isEqualTo("6.7.5.1");
+    }
+
+    @Test
     public void reRegisterShopWithDifferentUrl() {
         final String shopID = "jmpF3ttj2rEnvmfZ";
         final String oldShopUrl = "https://myshop-old.de";

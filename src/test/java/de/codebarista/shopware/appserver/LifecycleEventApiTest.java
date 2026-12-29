@@ -19,11 +19,13 @@ import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.reactive.server.WebTestClient;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -148,7 +150,72 @@ public class LifecycleEventApiTest {
         verify(testAppA, never()).onAppUpdated(anyString(), anyString(), anyLong(), anyString());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"activated", "updated"})
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void storesAppAndShopwareVersion(String lifecycleEvent) {
+        var before = checkAndReturnShopEntity(SHOP_ID, SHOP_HOST);
+
+        postLifecycleEvent(lifecycleEvent, SHOP_ID, SHOP_SECRET, "6.7.5.1")
+                .expectStatus().isNoContent();
+
+        var shop = checkAndReturnShopEntity(SHOP_ID, SHOP_HOST);
+        assertThat(shop.getAppVersion()).isEqualTo("0.0.2");
+        assertThat(shop.getAppVersionLastUpdatedAt()).isAfter(before.getAppVersionLastUpdatedAt());
+        assertThat(shop.getShopwareVersion()).isEqualTo("6.7.5.1");
+        assertThat(shop.getShopwareVersionLastUpdatedAt()).isAfter(before.getShopwareVersionLastUpdatedAt());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"activated", "updated"})
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void keepsShopwareVersionIfHeaderIsMissing(String lifecycleEvent) {
+        var before = checkAndReturnShopEntity(SHOP_ID, SHOP_HOST);
+
+        postLifecycleEvent(lifecycleEvent, SHOP_ID, SHOP_SECRET)
+                .expectStatus().isNoContent();
+
+        var shop = checkAndReturnShopEntity(SHOP_ID, SHOP_HOST);
+        assertThat(shop.getAppVersion()).isEqualTo("0.0.2");
+        assertThat(shop.getShopwareVersion()).isEqualTo("6.X.X.X");
+        assertThat(shop.getShopwareVersionLastUpdatedAt()).isEqualTo(before.getShopwareVersionLastUpdatedAt());
+    }
+
+    @Test
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void storesVersionsBeforeCallingOnAppUpdated() {
+        var versions = new ArrayList<String>();
+        doAnswer(invocation -> {
+            var shop = checkAndReturnShopEntity(SHOP_ID, SHOP_HOST);
+            versions.add(shop.getAppVersion());
+            versions.add(shop.getShopwareVersion());
+            return null;
+        }).when(testAppA).onAppUpdated(anyString(), anyString(), anyLong(), anyString());
+
+        postLifecycleEvent("updated", SHOP_ID, SHOP_SECRET, "6.7.5.1")
+                .expectStatus().isNoContent();
+
+        assertThat(versions).containsExactly("0.0.2", "6.7.5.1");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"activated", "updated"})
+    @Sql("/insert_testshop_for_testapp_a.sql")
+    public void doesNotStoreVersionsIfSignatureIsInvalid(String lifecycleEvent) {
+        postLifecycleEvent(lifecycleEvent, SHOP_ID, "wrong-secret", "6.7.5.1")
+                .expectStatus().isUnauthorized();
+
+        var shop = checkAndReturnShopEntity(SHOP_ID, SHOP_HOST);
+        assertThat(shop.getAppVersion()).isEqualTo("0.0.1");
+        assertThat(shop.getShopwareVersion()).isEqualTo("6.X.X.X");
+    }
+
     private WebTestClient.ResponseSpec postLifecycleEvent(String lifecycleEvent, String shopId, String shopSecret) {
+        return postLifecycleEvent(lifecycleEvent, shopId, shopSecret, null);
+    }
+
+    private WebTestClient.ResponseSpec postLifecycleEvent(String lifecycleEvent, String shopId, String shopSecret,
+                                                          String shopwareVersion) {
         // use hardcoded JSON value to prevent test failures after dependency upgrades due to changes in the property serialization order
         String body = String.format(
                 "{\"timestamp\":\"1702212669\",\"data\":{\"payload\":[],\"event\":\"app.%s\"},\"source\":{\"appVersion\":\"0.0.2\",\"shopId\":\"%s\",\"eventId\":\"e4ent1d\",\"url\":\"http://myshopurl.test\"}}",
@@ -158,6 +225,11 @@ public class LifecycleEventApiTest {
                 .uri(URL_LIFECYCLE + lifecycleEvent)
                 .header(HttpHeaders.HOST, HOST_HEADER_VALUE)
                 .header("shopware-shop-signature", TestHelper.hmac256(bodyBytes, shopSecret))
+                .headers(headers -> {
+                    if (shopwareVersion != null) {
+                        headers.set("sw-version", shopwareVersion);
+                    }
+                })
                 .contentType(MediaType.APPLICATION_JSON)
                 .bodyValue(bodyBytes)
                 .exchange();
