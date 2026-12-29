@@ -67,17 +67,7 @@ public class ShopManagementService {
 
     /**
      * Stores the version of the app installed in the shop and the Shopware version of the shop.
-     * A version that is null or blank is not changed.
-     */
-    public void updateVersions(@NonNull ShopwareApp app, @NonNull String shopId,
-                               @Nullable String appVersion, @Nullable String shopwareVersion) {
-        ShopwareShopEntity shop = getShopByIdOrThrow(app, shopId);
-        updateVersions(shop, appVersion,shopwareVersion);
-    }
-
-    /**
-     * Stores the version of the app installed in the shop and the Shopware version of the shop.
-     * A version that is null or blank is not changed.
+     * A version that is null or blank is ignored.
      */
     public void updateVersions(@NonNull ShopwareShopEntity shop,
                                @Nullable String appVersion, @Nullable String shopwareVersion) {

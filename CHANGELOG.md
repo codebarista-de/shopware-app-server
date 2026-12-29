@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## UNRELEASED
+
+- The installed app version and the Shopware version of a shop are now updated on app activation and update.
+
 ## [2.0.0] - 2026-12-29
 
 ### Added
@@ -9,9 +13,6 @@ All notable changes to this project will be documented in this file.
 - allow searching admin api entities by versionId.
 - `ShopwareApp` lifecycle hooks `onAppActivated()`, `onAppDeactivated()` and `onAppUpdated()`.
 - Admin api method `triggerFlowEvent` to trigger Shopware flow events.
-- The installed app version and the Shopware version of a shop are stored on app activation and update. They are
-  available through `ShopwareShopEntity.getAppVersion()` (was always null) and `getShopwareVersion()` (was only set on
-  registration).
 
 ### Changed
 
