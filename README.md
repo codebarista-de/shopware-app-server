@@ -608,6 +608,31 @@ mail is not sent at all if the sales channel does not offer the shop's default c
 See Shopware's [Add custom trigger](https://developer.shopware.com/docs/guides/plugins/apps/flow-builder/add-custom-trigger.html)
 for more information.
 
+## Information about registered shops
+
+Use the `ShopwareShopInfoService` to look up information about the shops that have registered your app, either by the
+Shopware shop ID or by the internal shop ID that is passed to the methods of your `ShopwareApp`:
+
+```java
+
+@Autowired
+private ShopwareShopInfoService shopInfoService;
+
+void logShop(long internalShopId) {
+    shopInfoService.getShopInfoByInternalShopId(myApp, internalShopId).ifPresent(shop ->
+            LOGGER.info("Shop {} uses Shopware {}", shop.getShopHost(), shop.getShopwareVersion().orElse("unknown")));
+}
+```
+
+It returns an empty `Optional` if the shop is not registered for the given app or has never confirmed its registration. 
+New shops are therefore not found in `onRegisterShop()` yet, because it is called before the confirmation. 
+
+The default implementation retrieves the information from the App Server's database, no request is sent to the shop.
+The Shopware version is stored when the shop registers your app. The app version is not known at that point. Both versions
+are stored whenever the App Server receives an `activated` or `updated` [lifecycle event](#lifecycle), so register these
+events in your manifest. Without them, the app version stays empty and the Shopware version is only updated when the shop
+registers again. Updating Shopware itself does not trigger any of these requests, so the Shopware version may be outdated.
+
 ## App Backend Security
 
 Only the endpoints called by Shopware are secured by the app server.
