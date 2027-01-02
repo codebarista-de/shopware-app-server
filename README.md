@@ -608,7 +608,7 @@ mail is not sent at all if the sales channel does not offer the shop's default c
 See Shopware's [Add custom trigger](https://developer.shopware.com/docs/guides/plugins/apps/flow-builder/add-custom-trigger.html)
 for more information.
 
-## ShopwareShopInfoService
+## Information about registered shops
 
 Use the `ShopwareShopInfoService` to look up information about the shops that have registered your app, either by the
 Shopware shop ID or by the internal shop ID that is passed to the methods of your `ShopwareApp`:
@@ -624,20 +624,10 @@ void logShop(long internalShopId) {
 }
 ```
 
-Both `getShopInfoByShopId()` and `getShopInfoByInternalShopId()` return an empty `Optional` if the shop is not
-registered for the given app or has never confirmed its registration. New shops are therefore not found in
-`onRegisterShop()` yet, because it is called before the confirmation. Otherwise, the `ShopwareShopInfo` provides:
-
-| Method                 | Description                                                                                                                        |
-|------------------------|------------------------------------------------------------------------------------------------------------------------------------|
-| `getShopId()`          | The Shopware shop ID                                                                                                               |
-| `getInternalShopId()`  | The ID which identifies the shop in your app backend (primary key of the `SHOPWARE_SHOP` table)                                    |
-| `getShopHost()`        | The host of the shop, e.g. `myshop.mydomain.de`                                                                                    |
-| `getAppVersion()`      | The last known version of your app in the shop. Empty if unknown.                                                                  |
-| `getShopwareVersion()` | The last known Shopware version of the shop. Empty if unknown.                                                                     |
+It returns an empty `Optional` if the shop is not registered for the given app or has never confirmed its registration. 
+New shops are therefore not found in `onRegisterShop()` yet, because it is called before the confirmation. 
 
 The default implementation retrieves the information from the App Server's database, no request is sent to the shop.
-
 The Shopware version is stored when the shop registers your app. The app version is not known at that point. Both versions
 are stored whenever the App Server receives an `activated` or `updated` [lifecycle event](#lifecycle), so register these
 events in your manifest. Without them, the app version stays empty and the Shopware version is only updated when the shop
