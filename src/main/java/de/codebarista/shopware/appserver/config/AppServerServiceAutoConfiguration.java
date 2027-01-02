@@ -151,7 +151,12 @@ public class AppServerServiceAutoConfiguration {
     }
 
     /**
-     * TODO
+     * Service for retrieving information about registered shops.
+     * Provides read-only access to shop data such as the host, app version and Shopware version.
+     * <p>
+     * Users can override by defining their own {@code ShopwareShopInfoService} bean.
+     *
+     * @param repository Repository for shop data persistence
      * @return Configured ShopwareShopInfoService implementation
      */
     @Bean

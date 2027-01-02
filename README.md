@@ -610,7 +610,38 @@ for more information.
 
 ## ShopwareShopInfoService
 
-TODO: add ShopwareShopInfoService documentation
+Use the `ShopwareShopInfoService` to look up information about the shops that have registered your app, either by the
+Shopware shop ID or by the internal shop ID that is passed to the methods of your `ShopwareApp`:
+
+```java
+
+@Autowired
+private ShopwareShopInfoService shopInfoService;
+
+void logShop(long internalShopId) {
+    shopInfoService.getShopInfoByInternalShopId(myApp, internalShopId).ifPresent(shop ->
+            LOGGER.info("Shop {} uses Shopware {}", shop.getShopHost(), shop.getShopwareVersion().orElse("unknown")));
+}
+```
+
+Both `getShopInfoByShopId()` and `getShopInfoByInternalShopId()` return an empty `Optional` if the shop is not
+registered for the given app or has never confirmed its registration. New shops are therefore not found in
+`onRegisterShop()` yet, because it is called before the confirmation. Otherwise, the `ShopwareShopInfo` provides:
+
+| Method                 | Description                                                                                                                        |
+|------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| `getShopId()`          | The Shopware shop ID                                                                                                               |
+| `getInternalShopId()`  | The ID which identifies the shop in your app backend (primary key of the `SHOPWARE_SHOP` table)                                    |
+| `getShopHost()`        | The host of the shop, e.g. `myshop.mydomain.de`                                                                                    |
+| `getAppVersion()`      | The last known version of your app in the shop. Empty if unknown.                                                                  |
+| `getShopwareVersion()` | The last known Shopware version of the shop. Empty if unknown.                                                                     |
+
+The default implementation retrieves the information from the App Server's database, no request is sent to the shop.
+
+The Shopware version is stored when the shop registers your app. The app version is not known at that point. Both versions
+are stored whenever the App Server receives an `activated` or `updated` [lifecycle event](#lifecycle), so register these
+events in your manifest. Without them, the app version stays empty and the Shopware version is only updated when the shop
+registers again. Updating Shopware itself does not trigger any of these requests, so the Shopware version may be outdated.
 
 ## App Backend Security
 
